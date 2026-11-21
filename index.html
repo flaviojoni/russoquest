@@ -713,6 +713,136 @@ function jsonOut(obj) {
       let subtitleMode = 'translit';
       let usedVideoSubtitles = false;
       let selectedGlossaryWord = null;
+      let ruLookupResult = null;
+      let ruLookupLoading = false;
+      const ruWordCache = {};
+
+      const RU_COMMON_DICT = {
+        'привет': { translit: 'privét', pos: 'saudação', meaning: 'Oi / Olá (informal)', example: 'Приве́т! Как дела́?' },
+        'как': { translit: 'kak', pos: 'advérbio', meaning: 'Como', example: 'Как дела́? (Como vão as coisas?)' },
+        'дела': { translit: 'delá', pos: 'substantivo (pl.)', meaning: 'Coisas / assuntos / negócios (em "Как дела́?" = Tudo bem?)', example: 'Как твои́ дела́? (Como estão suas coisas?)' },
+        'хорошо': { translit: 'khoroshó', pos: 'advérbio', meaning: 'Bem / Bom', example: 'Всё хорошо́! (Está tudo bem!)' },
+        'спасибо': { translit: 'spasíbo', pos: 'expressão', meaning: 'Obrigado / Obrigada', example: 'Большо́е спаси́бо! (Muito obrigado!)' },
+        'пожалуйста': { translit: 'pozháluysta', pos: 'expressão', meaning: 'Por favor / De nada', example: 'Да́йте, пожа́луйста, ко́фе.' },
+        'а': { translit: 'a', pos: 'conjunção', meaning: 'E / Mas (usado para contrastar ou devolver uma pergunta)', example: 'А у тебя́? (E com você?)' },
+        'у': { translit: 'u', pos: 'preposição', meaning: 'Em / Com / Junto de (usado para expressar posse em russo)', example: 'У меня́ есть кот. (Eu tenho um gato.)' },
+        'тебя': { translit: 'tebyá', pos: 'pronome (gen./acus.)', meaning: 'Você / de você (em "А у тебя́?" = E com você?)', example: 'Как у тебя́ дела́? (Como você está?)' },
+        'тоже': { translit: 'tózhe', pos: 'advérbio', meaning: 'Também', example: 'Я то́же говорю́ по-ру́сски. (Eu também falo russo.)' },
+        'меня': { translit: 'menyá', pos: 'pronome (gen./acus.)', meaning: 'Me / mim (em "Меня́ зову́т..." = Meu nome é...)', example: 'Меня́ зову́т А́нна. (Meu nome é Anna.)' },
+        'зовут': { translit: 'zovút', pos: 'verbo', meaning: 'Chamam (usado para dizer o nome: "Меня́ зову́т...")', example: 'Как вас зову́т? (Qual é o seu nome?)' },
+        'анна': { translit: 'ánna', pos: 'nome próprio', meaning: 'Anna (nome próprio feminino muito comum na Rússia)', example: 'Меня́ зову́т А́нна.' },
+        'очень': { translit: 'óchen', pos: 'advérbio', meaning: 'Muito', example: 'О́чень хорошо́! (Muito bem!)' },
+        'приятно': { translit: 'priyátno', pos: 'advérbio', meaning: 'Agradável (em "О́чень прия́тно!" = Muito prazer!)', example: 'О́чень прия́тно! (Muito prazer!)' },
+        'я': { translit: 'ya', pos: 'pronome', meaning: 'Eu', example: 'Я из Брази́лии. (Eu sou do Brasil.)' },
+        'ты': { translit: 'ty', pos: 'pronome', meaning: 'Você / tu (informal)', example: 'Кто ты? (Quem é você?)' },
+        'вы': { translit: 'vy', pos: 'pronome', meaning: 'Vocês / O(a) senhor(a) (formal)', example: 'Как вы? (Como o senhor está?)' },
+        'он': { translit: 'on', pos: 'pronome', meaning: 'Ele', example: 'Он мой друг. (Ele é meu amigo.)' },
+        'она': { translit: 'oná', pos: 'pronome', meaning: 'Ela', example: 'Она́ чита́ет. (Ela está lendo.)' },
+        'мы': { translit: 'my', pos: 'pronome', meaning: 'Nós', example: 'Мы у́чим ру́сский. (Nós estudamos russo.)' },
+        'да': { translit: 'da', pos: 'advérbio', meaning: 'Sim', example: 'Да, коне́чно! (Sim, claro!)' },
+        'нет': { translit: 'nyet', pos: 'advérbio', meaning: 'Não', example: 'Нет, спаси́бо. (Não, obrigado.)' },
+        'не': { translit: 'ne', pos: 'partícula', meaning: 'Não (negação antes de verbos e adjetivos)', example: 'Я не понима́ю. (Eu não entendo.)' },
+        'и': { translit: 'i', pos: 'conjunção', meaning: 'E', example: 'Ко́фе и чай. (Café e chá.)' },
+        'в': { translit: 'v', pos: 'preposição', meaning: 'Em / dentro de / para', example: 'Я живу́ в Брази́лии.' },
+        'на': { translit: 'na', pos: 'preposição', meaning: 'Em / sobre / para', example: 'Кни́га на столе́. (O livro está na mesa.)' },
+        'это': { translit: 'éto', pos: 'pronome', meaning: 'Isto / Isso / É', example: 'Э́то мой дом. (Esta é minha casa.)' },
+        'что': { translit: 'shto', pos: 'pronome', meaning: 'O quê / Que (pronuncia-se "shtô")', example: 'Что э́то? (O que é isso?)' },
+        'где': { translit: 'gde', pos: 'advérbio', meaning: 'Onde', example: 'Где метро́? (Onde fica o metrô?)' },
+        'пока': { translit: 'poká', pos: 'saudação', meaning: 'Tchau (informal) / Enquanto', example: 'Пока́! До за́втра! (Tchau! Até amanhã!)' },
+        'здравствуйте': { translit: 'zdrávstvuyte', pos: 'saudação', meaning: 'Olá (formal)', example: 'Здра́вствуйте!' },
+        'извините': { translit: 'izviníte', pos: 'expressão', meaning: 'Desculpe / Com licença (formal)', example: 'Извини́те, я не понима́ю.' },
+        'понимаю': { translit: 'ponimáyu', pos: 'verbo', meaning: 'Entendo (1ª pessoa do singular)', example: 'Я понима́ю. (Eu entendo.)' },
+        'все': { translit: 'vsyo', pos: 'pronome', meaning: 'Tudo / Todos', example: 'Всё хорошо́! (Está tudo bem!)' },
+        'всё': { translit: 'vsyo', pos: 'pronome', meaning: 'Tudo', example: 'Всё хорошо́! (Está tudo bem!)' }
+      };
+
+      function stripRuStress(w) {
+        return String(w || '').replace(/́/g, '').trim();
+      }
+
+      function transliterateRu(text) {
+        const map = {
+          'а':'a','б':'b','в':'v','г':'g','д':'d','е':'ye','ё':'yo','ж':'zh','з':'z','и':'i','й':'y',
+          'к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f',
+          'х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+        };
+        return stripRuStress(text).toLowerCase().split('').map(ch => map[ch] !== undefined ? map[ch] : ch).join('');
+      }
+
+      async function lookupAnyRussianWord(rawWord) {
+        const displayWord = String(rawWord || '').trim();
+        const key = stripRuStress(displayWord).toLowerCase().replace(/^[^а-яё]+|[^а-яё]+$/gi, '');
+        if (!key) return;
+        selectedGlossaryWord = displayWord;
+        speakRussian(displayWord, 0.8);
+
+        // 1. Check lesson's curated glossary (exact or stress-stripped match)
+        const glossary = safeJsonParse(getActiveLesson().Reading_Glossary_JSON, {});
+        const glossKey = Object.keys(glossary).find(k => k === displayWord || stripRuStress(k).toLowerCase() === key);
+        if (glossKey) {
+          ruLookupResult = { word: glossKey, ...glossary[glossKey] };
+          ruLookupLoading = false;
+          render();
+          return;
+        }
+
+        // 2. Check built-in A0/A1 Russian dictionary
+        if (RU_COMMON_DICT[key]) {
+          ruLookupResult = { word: displayWord, ...RU_COMMON_DICT[key] };
+          ruLookupLoading = false;
+          render();
+          return;
+        }
+
+        // 3. Check session cache
+        if (ruWordCache[key]) {
+          ruLookupResult = ruWordCache[key];
+          ruLookupLoading = false;
+          render();
+          return;
+        }
+
+        // 4. Live lookup via free CORS-enabled MyMemory API (ru -> pt-BR)
+        ruLookupLoading = true;
+        ruLookupResult = null;
+        render();
+
+        const autoTranslit = transliterateRu(displayWord);
+        try {
+          const resp = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(key) + '&langpair=ru|pt-BR');
+          if (resp.ok) {
+            const data = await resp.json();
+            const translated = data && data.responseData && data.responseData.translatedText;
+            const altMatches = Array.isArray(data && data.matches)
+              ? data.matches.map(m => m.translation).filter(t => t && t.toLowerCase() !== String(translated || '').toLowerCase()).slice(0, 2)
+              : [];
+            if (translated) {
+              const result = {
+                word: displayWord,
+                translit: autoTranslit,
+                pos: 'tradução contextual',
+                meaning: translated + (altMatches.length ? ' (também: ' + altMatches.join(', ') + ')' : ''),
+                example: ''
+              };
+              ruWordCache[key] = result;
+              ruLookupResult = result;
+              ruLookupLoading = false;
+              render();
+              return;
+            }
+          }
+        } catch (e) {}
+
+        ruLookupResult = {
+          word: displayWord,
+          translit: autoTranslit,
+          pos: 'termo em russo',
+          meaning: 'Não foi possível buscar a tradução online agora. Confira no Wiktionary abaixo ou salve no Cofre Anki.',
+          example: ''
+        };
+        ruLookupLoading = false;
+        render();
+      }
       let selectedLetter = CYRILLIC_GROUPS[0].letters[0];
       let alphabetQuizAnswers = {};
       let alphabetTab = 'chart'; // 'chart' | 'arcade' | 'memory'
@@ -1573,14 +1703,14 @@ function jsonOut(obj) {
               const act = selectedGlossaryWord === w ? 'active-word' : '';
               return `<button type="button" data-glossary="${escapeHtml(w)}" class="glossary-word ${act}">${escapeHtml(w)}</button>`;
             }
-            return escapeHtml(part).replace(/([А-Яа-яЁё\u0301]{2,})/g, (w) => {
+            return escapeHtml(part).replace(/([А-Яа-яЁё\u0301]+)/g, (w) => {
               const act = selectedGlossaryWord === w ? 'active-word' : '';
               return `<button type="button" data-any-ru="${escapeHtml(w)}" class="readable-word ${act}">${w}</button>`;
             });
           }).join('');
         }
 
-        const gEntry = selectedGlossaryWord ? (glossary[selectedGlossaryWord] ? { word: selectedGlossaryWord, ...glossary[selectedGlossaryWord] } : { word: selectedGlossaryWord, translit: 'Clique em Ouvir', pos: 'termo do texto', meaning: 'Termo clicado no texto — ouça a pronúncia em russo ou salve no Cofre Anki para revisar.', example: '' }) : null;
+        const gEntry = ruLookupResult || (selectedGlossaryWord && glossary[selectedGlossaryWord] ? { word: selectedGlossaryWord, ...glossary[selectedGlossaryWord] } : null);
 
         return `
           <div class="grid grid-cols-1 ${focusMode ? 'max-w-3xl mx-auto' : 'lg:grid-cols-12'} gap-6">
@@ -1643,7 +1773,9 @@ function jsonOut(obj) {
                   <div class="text-xs font-bold uppercase tracking-wider flex items-center justify-between" style="color: var(--accent-cyan);">
                     <span>Glossário Interativo</span><span class="text-[10px] text-muted">Clique em qualquer palavra</span>
                   </div>
-                  ${gEntry ? `
+                  ${ruLookupLoading ? `
+                    <div class="py-6 text-center text-xs text-muted">Buscando significado de "<strong>${escapeHtml(selectedGlossaryWord || '')}</strong>"...</div>
+                  ` : gEntry ? `
                     <div class="flex items-center justify-between">
                       <h3 class="text-xl font-extrabold">${escapeHtml(gEntry.word)}</h3>
                       <button id="btn-speak-gloss" type="button" class="subtle-box p-2 rounded-lg"><i data-lucide="volume-2" class="w-4 h-4" style="color: var(--accent-cyan);"></i></button>
@@ -2124,17 +2256,21 @@ function jsonOut(obj) {
         if (btnSlow) btnSlow.addEventListener('click', () => speakRussian(String(getActiveLesson().Reading_Text || '').replace(/\{\{|\}\}|\|\|/g, ' '), 0.75));
         document.querySelectorAll('[data-glossary], [data-any-ru]').forEach(btn => {
           btn.addEventListener('click', () => {
-            selectedGlossaryWord = btn.getAttribute('data-glossary') || btn.getAttribute('data-any-ru');
-            speakRussian(selectedGlossaryWord, 0.8);
-            render();
+            lookupAnyRussianWord(btn.getAttribute('data-glossary') || btn.getAttribute('data-any-ru'));
           });
         });
         const btnSpG = document.getElementById('btn-speak-gloss'); if (btnSpG && selectedGlossaryWord) btnSpG.addEventListener('click', () => speakRussian(selectedGlossaryWord, 0.75));
         const btnSvG = document.getElementById('btn-save-gloss');
         if (btnSvG && selectedGlossaryWord) {
           btnSvG.addEventListener('click', () => {
-            const g = safeJsonParse(getActiveLesson().Reading_Glossary_JSON, {})[selectedGlossaryWord];
-            addTermToVault(selectedGlossaryWord, g ? g.meaning : 'Termo do texto', g ? g.example : '', getActiveLesson().Theme || 'Russo', g ? (g.translit || g.ipa || '') : '');
+            const g = ruLookupResult || safeJsonParse(getActiveLesson().Reading_Glossary_JSON, {})[selectedGlossaryWord];
+            addTermToVault(
+              (g && g.word) || selectedGlossaryWord,
+              (g && g.meaning) || 'Termo do texto',
+              (g && g.example) || '',
+              getActiveLesson().Theme || 'Russo',
+              (g && (g.translit || g.ipa)) || transliterateRu(selectedGlossaryWord)
+            );
           });
         }
         document.querySelectorAll('[data-rquiz-q]').forEach(btn => {
