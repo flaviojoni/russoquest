@@ -715,6 +715,171 @@ function jsonOut(obj) {
       let selectedGlossaryWord = null;
       let selectedLetter = CYRILLIC_GROUPS[0].letters[0];
       let alphabetQuizAnswers = {};
+      let alphabetTab = 'chart'; // 'chart' | 'arcade' | 'memory'
+      let sfxMuted = false;
+      let audioCtx = null;
+
+      // Arcade (Speed Match) state
+      let arcadeGroup = 'all';
+      let arcadeRunning = false;
+      let arcadeOver = false;
+      let arcadeTimerId = null;
+      let arcadeTimeLeft = 45;
+      let arcadeScore = 0;
+      let arcadeCombo = 0;
+      let arcadeLives = 3;
+      let arcadeCurrent = null;
+      let arcadeFeedback = '';
+      let arcadeMissedPool = [];
+
+      // Memory Match state
+      let memCards = [];
+      let memFlipped = [];
+      let memMatched = [];
+      let memMoves = 0;
+      let memLocked = false;
+      let memGroup = 'all';
+
+      function playSfx(type) {
+        if (sfxMuted) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          const now = audioCtx.currentTime;
+          if (type === 'hit') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now); osc.stop(now + 0.19);
+          } else if (type === 'miss') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(140, now + 0.16);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now); osc.stop(now + 0.21);
+          } else if (type === 'win') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.1);
+            osc.frequency.setValueAtTime(783.99, now + 0.2);
+            osc.frequency.setValueAtTime(1046.5, now + 0.3);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.start(now); osc.stop(now + 0.56);
+          }
+        } catch (e) {}
+      }
+
+      function getLettersForGroup(grpKey) {
+        if (grpKey === 'all') return CYRILLIC_GROUPS.flatMap(g => g.letters);
+        const found = CYRILLIC_GROUPS.find(g => g.id === grpKey);
+        return found ? found.letters : CYRILLIC_GROUPS.flatMap(g => g.letters);
+      }
+
+      function stopArcadeTimer() {
+        if (arcadeTimerId) { clearInterval(arcadeTimerId); arcadeTimerId = null; }
+      }
+
+      function nextArcadeQuestion() {
+        const pool = getLettersForGroup(arcadeGroup);
+        let target;
+        if (arcadeMissedPool.length && Math.random() < 0.5) {
+          target = arcadeMissedPool.shift();
+        } else {
+          target = pool[Math.floor(Math.random() * pool.length)];
+        }
+        const allLetters = CYRILLIC_GROUPS.flatMap(g => g.letters);
+        const distractors = allLetters
+          .filter(l => l.sound !== target.sound)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+        const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+        arcadeCurrent = { target, options };
+      }
+
+      function startArcadeGame() {
+        stopArcadeTimer();
+        arcadeRunning = true;
+        arcadeOver = false;
+        arcadeTimeLeft = 45;
+        arcadeScore = 0;
+        arcadeCombo = 0;
+        arcadeLives = 3;
+        arcadeFeedback = '';
+        arcadeMissedPool = [];
+        nextArcadeQuestion();
+        arcadeTimerId = setInterval(() => {
+          arcadeTimeLeft--;
+          const tEl = document.getElementById('arcade-timer-val');
+          if (tEl) tEl.textContent = arcadeTimeLeft + 's';
+          if (arcadeTimeLeft <= 0) {
+            finishArcadeGame();
+          }
+        }, 1000);
+        render();
+      }
+
+      function finishArcadeGame() {
+        stopArcadeTimer();
+        arcadeRunning = false;
+        arcadeOver = true;
+        const best = state.arcadeBest || 0;
+        if (arcadeScore > best) { state.arcadeBest = arcadeScore; saveState(); }
+        if (arcadeScore > 0) {
+          playSfx('win');
+          const xpWin = Math.min(80, Math.max(15, Math.round(arcadeScore / 5)));
+          awardProgress({ id: null, xp: xpWin, minutes: 3, questStep: 'reading' });
+        }
+        render();
+      }
+
+      function answerArcade(chosenSound) {
+        if (!arcadeRunning || !arcadeCurrent) return;
+        const target = arcadeCurrent.target;
+        if (chosenSound === target.sound) {
+          playSfx('hit');
+          arcadeCombo++;
+          const mult = Math.min(4, 1 + Math.floor(arcadeCombo / 3));
+          arcadeScore += 10 * mult;
+          arcadeFeedback = `✓ ${target.char.split(' ')[0]} = "${target.sound}" (${target.ex})`;
+          speakRussian(target.ex.split('(')[0].trim(), 0.85);
+          nextArcadeQuestion();
+        } else {
+          playSfx('miss');
+          arcadeCombo = 0;
+          arcadeLives--;
+          arcadeMissedPool.push(target);
+          arcadeFeedback = `✗ ${target.char.split(' ')[0]} tem som "${target.sound}" — ${target.tip}`;
+          if (arcadeLives <= 0) {
+            finishArcadeGame();
+            return;
+          }
+          nextArcadeQuestion();
+        }
+        render();
+      }
+
+      function initMemoryGame() {
+        const pool = getLettersForGroup(memGroup);
+        const chosen = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(6, pool.length));
+        const deck = [];
+        chosen.forEach((l, idx) => {
+          deck.push({ uid: 'c-' + idx + '-char', pairId: idx, kind: 'char', label: l.char.split(' ')[0], word: l.ex.split('(')[0].trim() });
+          deck.push({ uid: 'c-' + idx + '-snd', pairId: idx, kind: 'sound', label: l.sound, word: l.ex.split('(')[0].trim() });
+        });
+        memCards = deck.sort(() => Math.random() - 0.5);
+        memFlipped = [];
+        memMatched = [];
+        memMoves = 0;
+        memLocked = false;
+      }
       let readingQuizAnswers = {};
       let listeningBlankInputs = {};
       let activeClipId = EXTRA_LISTENING_CLIPS[0].id;
@@ -1031,7 +1196,7 @@ function jsonOut(obj) {
       }
 
       function navigate(view) {
-        stopAudio(); stopSpeakingSession(); closeMobileNav();
+        stopAudio(); stopSpeakingSession(); stopArcadeTimer(); arcadeRunning = false; closeMobileNav();
         state.view = view;
         if (view !== 'reading' && view !== 'writing') focusMode = false;
         selectedGlossaryWord = null;
@@ -1202,74 +1367,189 @@ function jsonOut(obj) {
 
       function renderAlphabet() {
         const quizDone = state.completedIds.includes('cyrillic-quiz-1');
+        if (alphabetTab === 'memory' && memCards.length === 0) initMemoryGame();
+        const memWon = memCards.length > 0 && memMatched.length === memCards.length;
+
         return `
           <div class="flex flex-col gap-6">
-            <div class="surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border-l-4" style="border-left-color: var(--accent-rose);">
-              <div>
-                <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--accent-rose);">Letra Selecionada</div>
-                <div class="flex items-center gap-3">
-                  <span class="text-3xl font-extrabold">${escapeHtml(selectedLetter.char)}</span>
-                  <div>
-                    <div class="text-sm font-bold">Som: <span style="color: var(--accent-cyan);">${escapeHtml(selectedLetter.sound)}</span></div>
-                    <div class="text-xs text-soft">${escapeHtml(selectedLetter.tip)}</div>
-                    <div class="text-xs text-muted mt-0.5">Exemplo: <strong>${escapeHtml(selectedLetter.ex)}</strong></div>
-                  </div>
-                </div>
+            <!-- Sub-Navigation Tabs + Sound Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="subtle-box p-1 rounded-xl flex flex-wrap gap-1">
+                <button data-alpha-tab="chart" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition" style="${alphabetTab === 'chart' ? 'background: var(--accent-rose); color: #fff;' : 'color: var(--text-muted);'}">Tabela (33 Letras)</button>
+                <button data-alpha-tab="arcade" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition" style="${alphabetTab === 'arcade' ? 'background: var(--accent-emerald); color: #052e16;' : 'color: var(--text-muted);'}">🎮 Desafio Rápido</button>
+                <button data-alpha-tab="memory" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition" style="${alphabetTab === 'memory' ? 'background: var(--accent-violet); color: #fff;' : 'color: var(--text-muted);'}">🃏 Memória Cirílica</button>
               </div>
-              <button id="btn-speak-letter" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2" style="background: var(--accent-rose); color: #fff;">
-                <i data-lucide="volume-2" class="w-4 h-4"></i> Ouvir Pronúncia (ru-RU)
+              <button id="btn-toggle-sfx" type="button" class="subtle-box px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="${sfxMuted ? 'volume-x' : 'volume-2'}" class="w-3.5 h-3.5"></i> ${sfxMuted ? 'Som: OFF' : 'Som: ON'}
               </button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-              ${CYRILLIC_GROUPS.map(grp => `
-                <section class="surface rounded-2xl p-5 space-y-3">
+            ${alphabetTab === 'arcade' ? `
+              <section class="surface rounded-2xl p-6 space-y-5 max-w-2xl mx-auto w-full">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 class="text-sm font-extrabold" style="color: var(--accent-${grp.color});">${grp.title}</h2>
-                    <p class="text-xs text-muted mt-0.5">${grp.subtitle}</p>
+                    <h1 class="text-xl font-extrabold">Desafio Rápido do Cirílico</h1>
+                    <p class="text-xs text-muted">Identifique o som de cada letra em 45s. Teclas <strong>1–4</strong> também funcionam!</p>
                   </div>
-                  <div class="grid grid-cols-4 sm:grid-cols-5 gap-2">
-                    ${grp.letters.map((l, li) => {
-                      const active = selectedLetter.char === l.char;
-                      return `
-                        <button data-letter-grp="${grp.id}" data-letter-idx="${li}" type="button" class="card rounded-xl p-2.5 text-center transition hover:opacity-90" style="${active ? `border-color: var(--accent-${grp.color}); background: var(--accent-${grp.color}-bg);` : ''}">
-                          <div class="text-lg font-extrabold leading-none">${l.char.split(' ')[0]}</div>
-                          <div class="text-[11px] font-semibold text-muted mt-1">${escapeHtml(l.sound)}</div>
-                        </button>
-                      `;
-                    }).join('')}
-                  </div>
-                </section>
-              `).join('')}
-            </div>
+                  <select id="arcade-group-select" ${arcadeRunning ? 'disabled' : ''} class="rounded-xl px-3 py-1.5 text-xs font-bold">
+                    <option value="all" ${arcadeGroup === 'all' ? 'selected' : ''}>Todas (33 letras)</option>
+                    <option value="g2" ${arcadeGroup === 'g2' ? 'selected' : ''}>Falsos Amigos (В, Н, Р, С...)</option>
+                    <option value="g3" ${arcadeGroup === 'g3' ? 'selected' : ''}>Letras Novas (Б, Г, Д, П...)</option>
+                    <option value="g4" ${arcadeGroup === 'g4' ? 'selected' : ''}>Sons Típicos (Ж, Ш, Щ, Ы...)</option>
+                  </select>
+                </div>
 
-            <!-- Quick Cyrillic Recognition Quiz -->
-            <section class="surface rounded-2xl p-6 space-y-4">
-              <div class="flex items-center justify-between">
-                <h2 class="text-base font-extrabold">Mini-Quiz de Reconhecimento Cirílico</h2>
-                ${quizDone ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">✓ Concluído (+60 XP)</span>' : '<span class="text-xs text-muted">+60 XP</span>'}
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                ${CYRILLIC_QUIZ.map((item, qi) => {
-                  const picked = alphabetQuizAnswers[qi];
-                  return `
-                    <div class="subtle-box rounded-xl p-4 space-y-2.5">
-                      <p class="text-xs font-bold">${qi + 1}. ${escapeHtml(item.q)}</p>
-                      <div class="flex flex-wrap gap-2">
-                        ${item.opts.map((opt, oi) => {
-                          let st = 'background: var(--bg-card); border-color: var(--border-main);';
-                          if (picked !== undefined || quizDone) {
-                            if (oi === item.ans) st = 'background: var(--accent-emerald-bg); border-color: var(--accent-emerald);';
-                            else if (oi === picked && oi !== item.ans) st = 'background: rgba(239,68,68,0.14); border-color: #ef4444;';
-                          }
-                          return `<button data-aq-q="${qi}" data-aq-o="${oi}" type="button" ${quizDone ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border text-xs font-semibold" style="${st}">${escapeHtml(opt)}</button>`;
-                        }).join('')}
-                      </div>
+                <!-- HUD -->
+                <div class="grid grid-cols-4 gap-2 text-center">
+                  <div class="subtle-box rounded-xl p-2.5"><div class="text-[10px] uppercase text-muted font-bold">Pontos</div><div class="text-lg font-extrabold" style="color: var(--accent-emerald);">${arcadeScore}</div></div>
+                  <div class="subtle-box rounded-xl p-2.5"><div class="text-[10px] uppercase text-muted font-bold">Combo</div><div class="text-lg font-extrabold" style="color: var(--accent-cyan);">x${Math.min(4, 1 + Math.floor(arcadeCombo / 3))}</div></div>
+                  <div class="subtle-box rounded-xl p-2.5"><div class="text-[10px] uppercase text-muted font-bold">Vidas</div><div class="text-lg font-extrabold" style="color: var(--accent-rose);">${'♥'.repeat(Math.max(0, arcadeLives))}${'♡'.repeat(Math.max(0, 3 - arcadeLives))}</div></div>
+                  <div class="subtle-box rounded-xl p-2.5"><div class="text-[10px] uppercase text-muted font-bold">Tempo</div><div id="arcade-timer-val" class="text-lg font-extrabold" style="color: var(--accent-amber);">${arcadeTimeLeft}s</div></div>
+                </div>
+
+                ${arcadeRunning && arcadeCurrent ? `
+                  <div class="subtle-box rounded-2xl p-8 text-center space-y-4">
+                    <div class="text-xs font-bold uppercase tracking-wider text-muted">Qual é o som desta letra?</div>
+                    <div class="text-6xl font-extrabold tracking-tight" style="color: var(--text-main);">${escapeHtml(arcadeCurrent.target.char)}</div>
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                      ${arcadeCurrent.options.map((opt, idx) => `
+                        <button data-arcade-opt="${escapeHtml(opt.sound)}" type="button" class="card card-interactive rounded-xl py-3.5 px-4 text-sm font-extrabold flex items-center justify-center gap-2">
+                          <span class="text-[11px] px-1.5 py-0.5 rounded subtle-box text-muted">${idx + 1}</span>
+                          <span>${escapeHtml(opt.sound)}</span>
+                        </button>
+                      `).join('')}
                     </div>
-                  `;
-                }).join('')}
+                  </div>
+                  ${arcadeFeedback ? `<div class="subtle-box rounded-xl p-3 text-xs font-semibold text-center text-soft">${escapeHtml(arcadeFeedback)}</div>` : ''}
+                ` : `
+                  <div class="subtle-box rounded-2xl p-8 text-center space-y-4">
+                    ${arcadeOver ? `
+                      <div class="text-xs font-bold uppercase" style="color: var(--accent-emerald);">Rodada Finalizada!</div>
+                      <div class="text-3xl font-extrabold">${arcadeScore} pontos</div>
+                      <div class="text-xs text-muted">Recorde pessoal: <strong>${state.arcadeBest || arcadeScore} pts</strong></div>
+                    ` : `
+                      <div class="text-4xl font-extrabold">Б · Ж · Д · Я</div>
+                      <p class="text-sm text-soft max-w-md mx-auto">Treine seu reflexo visual associando letras cirílicas aos sons em português — letras que você errar voltam automaticamente para fixar melhor!</p>
+                      <div class="text-xs text-muted">Recorde pessoal: <strong>${state.arcadeBest || 0} pts</strong></div>
+                    `}
+                    <button id="btn-start-arcade" type="button" class="px-6 py-3 rounded-xl text-sm font-extrabold shadow-md" style="background: var(--accent-emerald); color: #052e16;">
+                      ${arcadeOver ? 'Jogar Novamente' : 'Começar Desafio (45s)'}
+                    </button>
+                  </div>
+                `}
+              </section>
+            ` : alphabetTab === 'memory' ? `
+              <section class="surface rounded-2xl p-6 space-y-5 max-w-3xl mx-auto w-full">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 class="text-xl font-extrabold">Memória Cirílica (Pares Letra ↔ Som)</h1>
+                    <p class="text-xs text-muted">Encontre os 6 pares associando cada letra cirílica ao seu som correspondente.</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <select id="mem-group-select" class="rounded-xl px-3 py-1.5 text-xs font-bold">
+                      <option value="all" ${memGroup === 'all' ? 'selected' : ''}>Todas (33 letras)</option>
+                      <option value="g2" ${memGroup === 'g2' ? 'selected' : ''}>Falsos Amigos</option>
+                      <option value="g3" ${memGroup === 'g3' ? 'selected' : ''}>Letras Novas</option>
+                      <option value="g4" ${memGroup === 'g4' ? 'selected' : ''}>Sons Típicos</option>
+                    </select>
+                    <button id="btn-reset-memory" type="button" class="subtle-box px-3 py-1.5 rounded-xl text-xs font-bold">Embaralhar</button>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-muted">
+                  <span>Jogadas: <strong class="text-soft">${memMoves}</strong></span>
+                  <span>Pares encontrados: <strong style="color: var(--accent-emerald);">${Math.floor(memMatched.length / 2)} / ${Math.floor(memCards.length / 2)}</strong></span>
+                </div>
+
+                <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                  ${memCards.map((c, idx) => {
+                    const isMatched = memMatched.includes(idx);
+                    const isFlipped = isMatched || memFlipped.includes(idx);
+                    return `
+                      <button data-mem-idx="${idx}" type="button" ${isFlipped ? 'disabled' : ''} class="rounded-2xl h-24 sm:h-28 flex flex-col items-center justify-center p-2 border transition font-extrabold ${isMatched ? 'opacity-85' : 'hover:opacity-90'}" style="${isMatched ? 'background: var(--accent-emerald-bg); border-color: var(--accent-emerald); color: var(--accent-emerald);' : isFlipped ? 'background: var(--accent-violet-bg); border-color: var(--accent-violet); color: var(--text-main);' : 'background: var(--bg-subtle); border-color: var(--border-strong); color: var(--text-muted);'}">
+                        ${isFlipped ? `
+                          <span class="${c.kind === 'char' ? 'text-3xl' : 'text-sm'}">${escapeHtml(c.label)}</span>
+                          <span class="text-[10px] font-semibold opacity-75 mt-1">${c.kind === 'char' ? 'Cirílico' : 'Som'}</span>
+                        ` : `<span class="text-xl opacity-40">?</span>`}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+
+                ${memWon ? `
+                  <div class="subtle-box rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 border-l-4" style="border-left-color: var(--accent-emerald);">
+                    <span class="text-sm font-bold">Parabéns! Você completou todos os pares em ${memMoves} jogadas (+50 XP)!</span>
+                    <button id="btn-play-memory-again" type="button" class="px-4 py-2 rounded-xl text-xs font-bold" style="background: var(--accent-emerald); color: #052e16;">Nova Partida</button>
+                  </div>
+                ` : ''}
+              </section>
+            ` : `
+              <div class="surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border-l-4" style="border-left-color: var(--accent-rose);">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--accent-rose);">Letra Selecionada</div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-3xl font-extrabold">${escapeHtml(selectedLetter.char)}</span>
+                    <div>
+                      <div class="text-sm font-bold">Som: <span style="color: var(--accent-cyan);">${escapeHtml(selectedLetter.sound)}</span></div>
+                      <div class="text-xs text-soft">${escapeHtml(selectedLetter.tip)}</div>
+                      <div class="text-xs text-muted mt-0.5">Exemplo: <strong>${escapeHtml(selectedLetter.ex)}</strong></div>
+                    </div>
+                  </div>
+                </div>
+                <button id="btn-speak-letter" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2" style="background: var(--accent-rose); color: #fff;">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i> Ouvir Pronúncia (ru-RU)
+                </button>
               </div>
-            </section>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                ${CYRILLIC_GROUPS.map(grp => `
+                  <section class="surface rounded-2xl p-5 space-y-3">
+                    <div>
+                      <h2 class="text-sm font-extrabold" style="color: var(--accent-${grp.color});">${grp.title}</h2>
+                      <p class="text-xs text-muted mt-0.5">${grp.subtitle}</p>
+                    </div>
+                    <div class="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                      ${grp.letters.map((l, li) => {
+                        const active = selectedLetter.char === l.char;
+                        return `
+                          <button data-letter-grp="${grp.id}" data-letter-idx="${li}" type="button" class="card rounded-xl p-2.5 text-center transition hover:opacity-90" style="${active ? `border-color: var(--accent-${grp.color}); background: var(--accent-${grp.color}-bg);` : ''}">
+                            <div class="text-lg font-extrabold leading-none">${l.char.split(' ')[0]}</div>
+                            <div class="text-[11px] font-semibold text-muted mt-1">${escapeHtml(l.sound)}</div>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </section>
+                `).join('')}
+              </div>
+
+              <section class="surface rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-base font-extrabold">Mini-Quiz de Reconhecimento Cirílico</h2>
+                  ${quizDone ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">✓ Concluído (+60 XP)</span>' : '<span class="text-xs text-muted">+60 XP</span>'}
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  ${CYRILLIC_QUIZ.map((item, qi) => {
+                    const picked = alphabetQuizAnswers[qi];
+                    return `
+                      <div class="subtle-box rounded-xl p-4 space-y-2.5">
+                        <p class="text-xs font-bold">${qi + 1}. ${escapeHtml(item.q)}</p>
+                        <div class="flex flex-wrap gap-2">
+                          ${item.opts.map((opt, oi) => {
+                            let st = 'background: var(--bg-card); border-color: var(--border-main);';
+                            if (picked !== undefined || quizDone) {
+                              if (oi === item.ans) st = 'background: var(--accent-emerald-bg); border-color: var(--accent-emerald);';
+                              else if (oi === picked && oi !== item.ans) st = 'background: rgba(239,68,68,0.14); border-color: #ef4444;';
+                            }
+                            return `<button data-aq-q="${qi}" data-aq-o="${oi}" type="button" ${quizDone ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border text-xs font-semibold" style="${st}">${escapeHtml(opt)}</button>`;
+                          }).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
+            `}
           </div>
         `;
       }
@@ -1755,6 +2035,64 @@ function jsonOut(obj) {
         document.querySelectorAll('[data-quest-jump]').forEach(b => b.addEventListener('click', () => navigate(b.getAttribute('data-quest-jump'))));
         document.querySelectorAll('[data-open-module]').forEach(b => b.addEventListener('click', () => navigate(b.getAttribute('data-open-module'))));
 
+        // Alphabet Tabs & Games
+        document.querySelectorAll('[data-alpha-tab]').forEach(b => {
+          b.addEventListener('click', () => {
+            stopArcadeTimer();
+            arcadeRunning = false;
+            alphabetTab = b.getAttribute('data-alpha-tab');
+            if (alphabetTab === 'memory' && memCards.length === 0) initMemoryGame();
+            render();
+          });
+        });
+        const btnSfx = document.getElementById('btn-toggle-sfx');
+        if (btnSfx) btnSfx.addEventListener('click', () => { sfxMuted = !sfxMuted; render(); });
+
+        const arcSel = document.getElementById('arcade-group-select');
+        if (arcSel) arcSel.addEventListener('change', (e) => { arcadeGroup = e.target.value; });
+        const btnStartArc = document.getElementById('btn-start-arcade');
+        if (btnStartArc) btnStartArc.addEventListener('click', startArcadeGame);
+        document.querySelectorAll('[data-arcade-opt]').forEach(b => {
+          b.addEventListener('click', () => answerArcade(b.getAttribute('data-arcade-opt')));
+        });
+
+        const memSel = document.getElementById('mem-group-select');
+        if (memSel) memSel.addEventListener('change', (e) => { memGroup = e.target.value; initMemoryGame(); render(); });
+        const btnResetMem = document.getElementById('btn-reset-memory');
+        if (btnResetMem) btnResetMem.addEventListener('click', () => { initMemoryGame(); render(); });
+        const btnPlayMemAgain = document.getElementById('btn-play-memory-again');
+        if (btnPlayMemAgain) btnPlayMemAgain.addEventListener('click', () => { initMemoryGame(); render(); });
+
+        document.querySelectorAll('[data-mem-idx]').forEach(b => {
+          b.addEventListener('click', () => {
+            if (memLocked) return;
+            const idx = Number(b.getAttribute('data-mem-idx'));
+            if (memFlipped.includes(idx) || memMatched.includes(idx)) return;
+            memFlipped.push(idx);
+            render();
+            if (memFlipped.length === 2) {
+              memMoves++;
+              const [i1, i2] = memFlipped;
+              const c1 = memCards[i1], c2 = memCards[i2];
+              if (c1.pairId === c2.pairId && c1.kind !== c2.kind) {
+                playSfx('hit');
+                speakRussian(c1.word, 0.85);
+                memMatched.push(i1, i2);
+                memFlipped = [];
+                if (memMatched.length === memCards.length) {
+                  playSfx('win');
+                  awardProgress({ id: null, xp: 50, minutes: 3, questStep: 'reading' });
+                }
+                render();
+              } else {
+                playSfx('miss');
+                memLocked = true;
+                setTimeout(() => { memFlipped = []; memLocked = false; render(); }, 750);
+              }
+            }
+          });
+        });
+
         // Alphabet
         document.querySelectorAll('[data-letter-grp]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -1996,6 +2334,13 @@ function jsonOut(obj) {
       document.querySelectorAll('.nav-pill').forEach(btn => btn.addEventListener('click', () => navigate(btn.getAttribute('data-nav'))));
 
       document.addEventListener('keydown', (e) => {
+        if (state.view === 'alphabet' && alphabetTab === 'arcade' && arcadeRunning && arcadeCurrent) {
+          const idx = ['1','2','3','4'].indexOf(e.key);
+          if (idx >= 0 && arcadeCurrent.options[idx]) {
+            answerArcade(arcadeCurrent.options[idx].sound);
+            return;
+          }
+        }
         if (state.view !== 'vault' || state.vaultMode === 'sentence') return;
         const tag = (e.target && e.target.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
