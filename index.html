@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RussoQuest — A0 → C2 Estúdio Adaptativo de Russo</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg-app: #0b1020;
+      --bg-sidebar: #0e1426;
+      --bg-surface: #131a2e;
+      --bg-card: #182138;
+      --bg-card-hover: #1e2945;
+      --bg-subtle: #0f1628;
+      --border-main: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-soft: #cbd5e1;
+      --accent-emerald: #10b981;
+      --accent-emerald-bg: rgba(16, 185, 129, 0.14);
+      --accent-amber: #f59e0b;
+      --accent-amber-bg: rgba(245, 158, 11, 0.14);
+      --accent-violet: #8b5cf6;
+      --accent-violet-bg: rgba(139, 92, 246, 0.16);
+      --accent-cyan: #06b6d4;
+      --accent-cyan-bg: rgba(6, 182, 212, 0.14);
+      --accent-rose: #f43f5e;
+      --accent-rose-bg: rgba(244, 63, 94, 0.14);
+      --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg-app: #f4f6fb;
+      --bg-sidebar: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --bg-subtle: #eef2f9;
+      --border-main: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #334155;
+      --accent-emerald: #059669;
+      --accent-emerald-bg: rgba(5, 150, 105, 0.12);
+      --accent-amber: #d97706;
+      --accent-amber-bg: rgba(217, 119, 6, 0.12);
+      --accent-violet: #7c3aed;
+      --accent-violet-bg: rgba(124, 58, 237, 0.12);
+      --accent-cyan: #0891b2;
+      --accent-cyan-bg: rgba(8, 145, 178, 0.12);
+      --accent-rose: #e11d48;
+      --accent-rose-bg: rgba(225, 29, 72, 0.12);
+      --shadow-card: 0 8px 24px -10px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100vh;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    .sidebar-shell {
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-main);
+    }
+
+    .surface {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      box-shadow: var(--shadow-card);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-main);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .card-interactive:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-main);
+    }
+
+    .text-muted { color: var(--text-muted); }
+    .text-soft { color: var(--text-soft); }
+
+    .glossary-word {
+      cursor: pointer;
+      border-bottom: 2px dashed var(--accent-cyan);
+      padding: 0 2px;
+      border-radius: 4px;
+      font-weight: 600;
+      transition: background-color 0.15s ease;
+    }
+
+    .glossary-word:hover, .glossary-word.active-word {
+      background-color: var(--accent-cyan-bg);
+    }
+
+    .readable-word {
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 0 2px;
+      transition: background-color 0.12s ease;
+    }
+
+    .readable-word:hover, .readable-word.active-word {
+      background-color: var(--accent-amber-bg);
+    }
+
+    .toast-enter { animation: slideUpFade 0.25s ease-out forwards; }
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input, textarea, select {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid var(--accent-emerald);
+      outline-offset: 1px;
+    }
+
+    .modal-backdrop {
+      background-color: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="min-h-screen flex">
+    <div id="mobile-sidebar-backdrop" class="fixed inset-0 z-40 hidden lg:hidden modal-backdrop"></div>
+
+    <!-- Left Sidebar Navigation -->
+    <aside id="left-sidebar" class="sidebar-shell fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 flex flex-col justify-between p-4 transition-transform duration-200 -translate-x-full lg:translate-x-0 overflow-y-auto">
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-brand-home" type="button" class="flex items-center gap-2.5 text-left focus:outline-none">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-white shadow-sm shrink-0 text-sm" style="background: linear-gradient(135deg, #f43f5e, #8b5cf6);">
+              Я
+            </div>
+            <div>
+              <div class="text-base font-extrabold tracking-tight leading-none">RussoQuest</div>
+              <div class="text-[11px] text-muted mt-0.5">A0 → C2 · Estúdio de Russo</div>
+            </div>
+          </button>
+          <button id="btn-close-mobile-nav" type="button" class="lg:hidden subtle-box p-1.5 rounded-lg" aria-label="Fechar menu">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-1" aria-label="Navegação principal">
+          <button data-nav="dashboard" type="button" class="nav-pill w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition text-left">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i><span>Dashboard</span>
+          </button>
+          <button data-nav="alphabet" type="button" class="nav-pill w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition text-left">
+            <i data-lucide="languages" class="w-4 h-4 shrink-0"></i><span>Alfabeto Cirílico</span>
+          </button>
+          <button data-nav="reading" type="button" class="nav-pill w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition text-left">
+            <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i><span>Reading (Leitura)</span>
+          </button>
+          <button data-nav="listening" type="button" class="nav-pill w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition text-left">
+            <i data-lucide="headphones" class="w-4 h-4 shrink-0"></i><span>Listening (Escuta)</span>
+          </button>
+          <button data-nav="writing" type="button" class="nav-pill w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition text-left">
+            <i data-lucide="pen-tool" class="w-4 h-4 shrink-0"></i><span>Writing (Escrita)</span>
+          </button>
+          <button data-nav="speaking" type="button" class="nav-pill w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition text-left">
+            <i data-lucide="mic" class="w-4 h-4 shrink-0"></i><span>Speaking (Fala)</span>
+          </button>
+          <button data-nav="vault" type="button" class="nav-pill w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition text-left">
+            <span class="flex items-center gap-2.5"><i data-lucide="layers" class="w-4 h-4 shrink-0"></i> Cofre Anki</span>
+            <span id="nav-vault-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background: var(--accent-violet-bg); color: var(--accent-violet);">12</span>
+          </button>
+        </nav>
+
+        <!-- Lesson Archive -->
+        <div class="subtle-box rounded-xl p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i> Arquivo de Lições
+          </div>
+          <select id="lesson-archive-select" aria-label="Selecionar lição por data" class="w-full rounded-lg px-2.5 py-1.5 text-xs font-semibold"></select>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-4 border-t mt-4" style="border-color: var(--border-main);">
+        <button id="btn-open-sync" type="button" class="subtle-box w-full rounded-xl px-3 py-2 flex items-center justify-between text-xs font-semibold hover:opacity-90 transition">
+          <span class="flex items-center gap-2">
+            <span id="sync-dot" class="w-2 h-2 rounded-full" style="background: var(--accent-amber);"></span>
+            <span id="sync-label">Sheets Sync</span>
+          </span>
+          <i data-lucide="settings" class="w-3.5 h-3.5 text-muted"></i>
+        </button>
+
+        <button id="btn-theme-toggle" type="button" aria-label="Alternar tema claro ou escuro" class="subtle-box w-full rounded-xl px-3 py-2 flex items-center justify-between text-xs font-semibold hover:opacity-90 transition">
+          <span class="flex items-center gap-2">
+            <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+            <span id="theme-label">Modo Claro</span>
+          </span>
+          <span class="text-[10px] text-muted">Trocar</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Right Area -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-30 backdrop-blur-md border-b px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3" style="background-color: color-mix(in srgb, var(--bg-app) 90%, transparent); border-color: var(--border-main);">
+        <div class="flex items-center gap-2.5">
+          <button id="btn-open-mobile-nav" type="button" class="lg:hidden subtle-box p-2 rounded-xl" aria-label="Abrir menu">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <span id="top-view-title" class="text-sm sm:text-base font-extrabold tracking-tight">Dashboard</span>
+          <button id="btn-focus-mode" type="button" class="hidden subtle-box rounded-full px-3 py-1 text-xs font-bold items-center gap-1.5 hover:opacity-90 transition">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5" style="color: var(--accent-cyan);"></i>
+            <span id="focus-mode-label">Modo Foco</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <div class="subtle-box rounded-full px-3 py-1.5 flex items-center gap-2.5">
+            <span id="hdr-level-badge" class="text-xs font-bold px-2 py-0.5 rounded-full" style="background: var(--accent-rose-bg); color: var(--accent-rose);">A0.0 · Nv. 1</span>
+            <div class="hidden sm:flex flex-col w-24">
+              <div class="flex justify-between text-[11px] font-semibold leading-none mb-1">
+                <span id="hdr-xp-text" style="color: var(--accent-emerald);">0 / 300 XP</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: var(--border-main);">
+                <div id="hdr-xp-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: var(--accent-emerald);"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-full px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold border" style="background: var(--accent-amber-bg); color: var(--accent-amber); border-color: rgba(245, 158, 11, 0.35);">
+            <i data-lucide="flame" class="w-4 h-4"></i>
+            <span id="hdr-streak">0 dias</span>
+          </div>
+
+          <button id="btn-timer-toggle" type="button" title="Iniciar/pausar cronômetro de estudo" class="rounded-full px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold border transition hover:opacity-90" style="background: var(--accent-violet-bg); color: var(--accent-violet); border-color: rgba(139, 92, 246, 0.35);">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+            <span id="hdr-minutes">0 / 40 min</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6"></main>
+    </div>
+
+    <!-- Google Sheets Sync Modal -->
+    <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+      <div class="surface rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 flex flex-col gap-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold flex items-center gap-2">
+              <i data-lucide="cloud" class="w-5 h-5" style="color: var(--accent-emerald);"></i>
+              Sincronização Google Sheets (RussoQuest)
+            </h2>
+            <p class="text-xs text-muted mt-1">Conecte sua planilha pessoal de Russo para sincronizar lições diárias, vídeos do YouTube, feedback da IA e repetição espaçada Anki SM-2.</p>
+          </div>
+          <button id="btn-close-sync" type="button" class="subtle-box p-1.5 rounded-lg hover:opacity-80" aria-label="Fechar">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="subtle-box rounded-xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-cyan);">Passo 1 · Implantar Apps Script Gratuito</span>
+            <a href="https://docs.google.com/spreadsheets/d/1iAqjKPpC0oGYyTIbL2lc25LBATYYEOJBtW6oO5zi-rg/edit" target="_blank" rel="noopener noreferrer" class="text-xs font-bold underline" style="color: var(--accent-emerald);">Abrir Planilha RussoQuest ↗</a>
+          </div>
+          <p class="text-xs text-soft">Na planilha, abra <strong>Extensões → Apps Script</strong>, cole o código abaixo, salve e clique em <strong>Implantar → Nova implantação → App da Web</strong> (Executar como: <em>Eu</em> · Acesso: <em>Qualquer pessoa</em>).</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-copy-apps-script" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5" style="background: var(--accent-violet); color: #ffffff;">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código Apps Script
+            </button>
+            <button id="btn-toggle-script-preview" type="button" class="subtle-box px-3 py-2 rounded-lg text-xs font-semibold">Mostrar / Ocultar</button>
+          </div>
+          <pre id="apps-script-preview" class="hidden text-[11px] leading-relaxed p-3 rounded-lg overflow-x-auto max-h-48" style="background: var(--bg-app); border: 1px solid var(--border-main); color: var(--text-soft);"></pre>
+        </div>
+
+        <div class="subtle-box rounded-xl p-4 space-y-3">
+          <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-emerald);">Passo 2 · Conectar URL do Web App</span>
+          <input id="input-sheets-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl px-3.5 py-2.5 text-xs font-mono" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-save-sync-url" type="button" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5" style="background: var(--accent-emerald); color: #052e16;">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Salvar e Sincronizar
+            </button>
+            <button id="btn-disconnect-sync" type="button" class="subtle-box px-3.5 py-2 rounded-xl text-xs font-semibold">Usar Modo Local</button>
+          </div>
+          <div id="sync-status-msg" class="text-xs text-muted"></div>
+        </div>
+
+        <div class="subtle-box rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold">Backup Local (JSON)</div>
+            <div class="text-[11px] text-muted">Exporte ou restaure seu progresso e seu Cofre Anki a qualquer momento.</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-export-json" type="button" class="subtle-box px-3 py-1.5 rounded-lg text-xs font-bold">Exportar JSON</button>
+            <label class="subtle-box px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+              Importar JSON
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== APPS SCRIPT CODE (RUSSOQUEST) ====================
+      const APPS_SCRIPT_CODE = `// RussoQuest — Ponte Google Sheets (Cole em Extensões -> Apps Script)
+function doGet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const profile = readKeyValue(ss.getSheetByName('Profile_Level'));
+  const lessons = readTable(ss.getSheetByName('Daily_Lessons'));
+  const vault = readTable(ss.getSheetByName('Vocab_Vault'));
+  const progressLog = readTable(ss.getSheetByName('Progress_Log')).slice(-60);
+  const latestLesson = lessons.length ? lessons[lessons.length - 1] : null;
+  return jsonOut({ ok: true, profile: profile, latestLesson: latestLesson, lessons: lessons, vault: vault, progressLog: progressLog });
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const body = JSON.parse(e.postData.contents || '{}');
+  if (body.action === 'logProgress') {
+    const sh = ss.getSheetByName('Progress_Log');
+    sh.appendRow([
+      new Date().toISOString(),
+      body.date || new Date().toISOString().slice(0, 10),
+      body.module || '',
+      body.theme || '',
+      body.quizScorePct !== undefined ? body.quizScorePct : '',
+      body.usedFullSubtitles ? 'TRUE' : 'FALSE',
+      body.writingResponse || '',
+      body.speakingTranscript || '',
+      body.wordsSpoken || 0,
+      body.xpEarned || 0,
+      body.minutesLogged || 0,
+      'FALSE',
+      ''
+    ]);
+    updateProfileField(ss, 'Total_XP', body.totalXp);
+    updateProfileField(ss, 'Streak_Days', body.streak);
+  } else if (body.action === 'saveVocab') {
+    const sh = ss.getSheetByName('Vocab_Vault');
+    const today = new Date().toISOString().slice(0, 10);
+    sh.appendRow([
+      body.id, body.term, body.translit || '', body.meaning, body.example || '',
+      body.category || 'Geral', body.mastered ? 'TRUE' : 'FALSE',
+      body.intervalDays || 0, body.easeFactor || 2.5, body.repetitions || 0,
+      body.nextReviewDate || today, body.lastReviewed || ''
+    ]);
+  } else if (body.action === 'updateVocabSRS') {
+    const sh = ss.getSheetByName('Vocab_Vault');
+    const rows = sh.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(body.id) || String(rows[i][1]).toLowerCase() === String(body.term).toLowerCase()) {
+        sh.getRange(i + 1, 7, 1, 6).setValues([[
+          body.mastered ? 'TRUE' : 'FALSE',
+          body.intervalDays !== undefined ? body.intervalDays : (rows[i][7] || 0),
+          body.easeFactor !== undefined ? body.easeFactor : (rows[i][8] || 2.5),
+          body.repetitions !== undefined ? body.repetitions : (rows[i][9] || 0),
+          body.nextReviewDate || rows[i][10] || '',
+          body.lastReviewed || new Date().toISOString().slice(0, 10)
+        ]]);
+        break;
+      }
+    }
+  }
+  return jsonOut({ ok: true });
+}
+
+function readKeyValue(sh) {
+  const obj = {};
+  if (!sh) return obj;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0]) obj[String(rows[i][0]).trim()] = rows[i][1];
+  }
+  return obj;
+}
+
+function readTable(sh) {
+  if (!sh) return [];
+  const rows = sh.getDataRange().getValues();
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => String(h).trim());
+  return rows.slice(1).filter(r => r[0] !== '').map(r => {
+    const item = {};
+    headers.forEach((h, idx) => { item[h] = r[idx]; });
+    return item;
+  });
+}
+
+function updateProfileField(ss, fieldName, newValue) {
+  if (newValue === undefined || newValue === null) return;
+  const sh = ss.getSheetByName('Profile_Level');
+  if (!sh) return;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === fieldName) {
+      sh.getRange(i + 1, 2).setValue(newValue);
+      return;
+    }
+  }
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+      // ==================== CYRILLIC ALPHABET LAB DATA ====================
+      const CYRILLIC_GROUPS = [
+        {
+          id: 'g1',
+          title: '1. Iguais ao Português (5 letras)',
+          subtitle: 'Mesma aparência e praticamente o mesmo som — vitória imediata!',
+          color: 'emerald',
+          letters: [
+            { char: 'А а', sound: 'a', tip: 'Igual ao "a" de casa.', ex: 'ма́ма (máma = mãe)' },
+            { char: 'К к', sound: 'k', tip: 'Igual ao "c" de casa ou "k".', ex: 'кот (kot = gato)' },
+            { char: 'М м', sound: 'm', tip: 'Igual ao "m" de mar.', ex: 'мо́ре (móre = mar)' },
+            { char: 'О о', sound: 'o / a', tip: '"o" aberto quando tônico; soa como "a" quando átono.', ex: 'окно́ (aknó = janela)' },
+            { char: 'Т т', sound: 't', tip: 'Igual ao "t" de tatu.', ex: 'там (tam = lá)' }
+          ]
+        },
+        {
+          id: 'g2',
+          title: '2. Falsos Amigos Visuais (7 letras)',
+          subtitle: 'Parecem letras do português, mas têm OUTRO som! Atenção especial aqui.',
+          color: 'amber',
+          letters: [
+            { char: 'В в', sound: 'v', tip: 'Parece B, mas tem som de V!', ex: 'вода́ (vadá = água)' },
+            { char: 'Е е', sound: 'ye / ie', tip: 'Soa como "iê" (como em "hiena").', ex: 'нет (nyet = não)' },
+            { char: 'Н н', sound: 'n', tip: 'Parece H, mas tem som de N!', ex: 'нос (nos = nariz)' },
+            { char: 'Р р', sound: 'r (vibrante)', tip: 'Parece P, mas tem som de R vibrante (como "caro").', ex: 'река́ (reká = rio)' },
+            { char: 'С с', sound: 's', tip: 'Parece C, mas sempre tem som de S (como "sapo").', ex: 'сок (sok = suco)' },
+            { char: 'У у', sound: 'u', tip: 'Parece Y, mas tem som de U!', ex: 'у́тро (útro = manhã)' },
+            { char: 'Х х', sound: 'kh (r forte)', tip: 'Parece X, mas soa como o R forte de "rato" ou J espanhol.', ex: 'хорошо́ (khoroshó = bem)' }
+          ]
+        },
+        {
+          id: 'g3',
+          title: '3. Letras Novas, Sons Conhecidos (13 letras)',
+          subtitle: 'Formato cirílico novo, mas sons que já existem no português.',
+          color: 'cyan',
+          letters: [
+            { char: 'Б б', sound: 'b', tip: 'Som de B de bola.', ex: 'банк (bank = banco)' },
+            { char: 'Г г', sound: 'g', tip: 'Som de G duro (como em "gato").', ex: 'го́род (górod = cidade)' },
+            { char: 'Д д', sound: 'd', tip: 'Som de D de dado.', ex: 'дом (dom = casa)' },
+            { char: 'Ё ё', sound: 'yo / iô', tip: 'Sempre tônica! Soa como "iô".', ex: 'всё (vsyo = tudo)' },
+            { char: 'З з', sound: 'z', tip: 'Parece o número 3; tem som de Z.', ex: 'зима́ (zimá = inverno)' },
+            { char: 'И и', sound: 'i', tip: 'Parece um N espelhado; tem som de I.', ex: 'и́мя (ímya = nome)' },
+            { char: 'Й й', sound: 'y (i curto)', tip: 'Som de "i" rápido no fim de ditongo (como "pai").', ex: 'май (may = maio)' },
+            { char: 'Л л', sound: 'l', tip: 'Som de L de lua.', ex: 'ла́мпа (lámpa = lâmpada)' },
+            { char: 'П п', sound: 'p', tip: 'Parece um portal (π); tem som de P.', ex: 'приве́т (privét = oi)' },
+            { char: 'Ф ф', sound: 'f', tip: 'Som de F de faca.', ex: 'фо́то (fóto = foto)' },
+            { char: 'Э э', sound: 'é', tip: 'Som de E seco (sem "i" antes).', ex: 'э́то (éto = isto)' },
+            { char: 'Ю ю', sound: 'yu / iu', tip: 'Som de "iu" (como em "viu").', ex: 'юг (yug = sul)' },
+            { char: 'Я я', sound: 'ya / ia', tip: 'Parece R espelhado; soa "ia" (e sozinho significa "Eu").', ex: 'я (ya = eu)' }
+          ]
+        },
+        {
+          id: 'g4',
+          title: '4. Sons Típicos do Russo & Sinais (8 letras)',
+          subtitle: 'Os sons mais característicos do russo — pratique ouvindo o áudio!',
+          color: 'violet',
+          letters: [
+            { char: 'Ж ж', sound: 'j (zh)', tip: 'Som de J em "janela" (mais grave).', ex: 'жизнь (zhizn = vida)' },
+            { char: 'Ц ц', sound: 'ts', tip: 'Som rápido de "ts" (como "pizza").', ex: 'центр (tsentr = centro)' },
+            { char: 'Ч ч', sound: 'tch', tip: 'Som de "tch" (como em "tchau").', ex: 'чай (chay = chá)' },
+            { char: 'Ш ш', sound: 'sh (duro)', tip: 'Som de CH em "chave" (língua mais atrás).', ex: 'шко́ла (shkóla = escola)' },
+            { char: 'Щ щ', sound: 'shch (suave)', tip: 'Som de CH longo e suave (como "sh" sorrindo).', ex: 'борщ (borshch = sopa)' },
+            { char: 'Ы ы', sound: 'y (gutural)', tip: 'Diga "u" com os lábios em posição de "i".', ex: 'мы (my = nós)' },
+            { char: 'Ъ ъ', sound: 'sinal duro', tip: 'Não tem som; faz uma micro-pausa antes da vogal seguinte.', ex: 'объе́кт (obyékt = objeto)' },
+            { char: 'Ь ь', sound: 'sinal brando', tip: 'Não tem som; suaviza (palataliza) a consoante anterior.', ex: 'о́чень (óchen = muito)' }
+          ]
+        }
+      ];
+
+      const CYRILLIC_QUIZ = [
+        { q: 'Qual é o som da letra cirílica "В" (falso amigo)?', opts: ['B', 'V', 'W'], ans: 1 },
+        { q: 'Como se lê a palavra "НЕТ"?', opts: ['Het', 'Nyet (Não)', 'Pet'], ans: 1 },
+        { q: 'Qual palavra abaixo se lê "PRIVÉT" (Oi)?', opts: ['ПРИВЕТ', 'СПАСИБО', 'ХОРОШО'], ans: 0 },
+        { q: 'Qual é o som da letra "Р" em russo?', opts: ['P', 'R vibrante', 'B'], ans: 1 }
+      ];
+
+      const CYRILLIC_KEYS = ['й','ц','у','к','е','н','г','ш','щ','з','х','ъ','ф','ы','в','а','п','р','о','л','д','ж','э','я','ч','с','м','и','т','ь','б','ю','ё'];
+
+      // ==================== CURRICULUM DATA (A0 -> C2) ====================
+      const DEFAULT_DAILY_LESSON = {
+        Date: '2026-11-21',
+        Theme: 'Primeiros Passos & Cirílico',
+        Target_Level: 'A0.0 → A1',
+        Reading_Title: 'Приве́т! Seu Primeiro Diálogo em Russo',
+        Reading_Text: '— {{Приве́т}}! Как дела́?||— Приве́т! {{Хорошо́}}, {{спаси́бо}}. А у тебя́?||— То́же хорошо́! Меня́ {{зову́т}} А́нна. О́чень {{прия́тно}}!',
+        Reading_Translit: '— Privét! Kak delá?||— Privét! Khoroshó, spasíbo. A u tebyá?||— Tózhe khoroshó! Menyá zovút Ánna. Óchen priyátno!',
+        Reading_PT: '— Oi! Tudo bem?||— Oi! Tudo bem, obrigado(a). E com você?||— Tudo bem também! Meu nome é Anna. Muito prazer!',
+        Reading_Glossary_JSON: JSON.stringify({
+          'Приве́т': { translit: 'Privét', pos: 'saudação informal', meaning: 'Oi / Olá (usado com amigos e pessoas da mesma idade).', example: 'Приве́т! Как дела́? (Oi! Tudo bem?)' },
+          'Хорошо́': { translit: 'Khoroshó', pos: 'advérbio', meaning: 'Bem / Bom (os dois primeiros "о" átonos soam quase como "a": kharashó).', example: 'У меня́ всё хорошо́. (Está tudo bem comigo.)' },
+          'спаси́бо': { translit: 'Spasíbo', pos: 'expressão', meaning: 'Obrigado / Obrigada.', example: 'Большо́е спаси́бо! (Muito obrigado!)' },
+          'зову́т': { translit: 'Zovút', pos: 'verbo', meaning: 'Chamam — usado em "Меня́ зову́т..." (Meu nome é...).', example: 'Меня́ зову́т Фла́вио. (Meu nome é Flávio.)' },
+          'прия́тно': { translit: 'Priyátno', pos: 'advérbio', meaning: 'Agradável — em "О́чень прия́тно!" significa "Muito prazer!".', example: 'О́чень прия́тно! (Muito prazer!)' }
+        }),
+        Reading_Quiz_JSON: JSON.stringify([
+          { prompt: 'No diálogo acima, o que significa "Меня́ зову́т А́нна"?', options: ['Eu moro em Moscou.', 'Meu nome é Anna.', 'Até logo, Anna.'], answer: 1, explanation: 'A estrutura "Меня́ зову́т..." equivale a "Meu nome é..." em russo.' },
+          { prompt: 'Qual palavra do diálogo significa "Obrigado(a)"?', options: ['Приве́т', 'Хорошо́', 'Спаси́бо'], answer: 2, explanation: '"Спаси́бо" (spasíbo) é a forma padrão de agradecer em russo.' }
+        ]),
+        Writing_Trap_Original: 'Monte em cirílico (usando o teclado virtual abaixo): "Oi! Meu nome é [seu nome]."',
+        Writing_Trap_Hint: 'Comece com "Привет!" e use "Меня зовут..." (lembre: В = V, Н = N).',
+        Writing_Trap_Model: 'Привет! Меня зовут ... Очень приятно!',
+        Writing_Journal_Prompt: 'Usando o teclado cirílico virtual abaixo, escreva um mini-diálogo de 2 a 3 linhas em russo cumprimentando alguém, dizendo seu nome e agradecendo.',
+        YouTube_Title: 'Alfabeto Russo - Como Aprender',
+        YouTube_Channel: 'Romanova Ferreira - Russo Real',
+        YouTube_Video_ID: 'Oxd4IUHrv6k',
+        YouTube_URL: 'https://www.youtube.com/watch?v=Oxd4IUHrv6k',
+        Listening_Key_Vocab_JSON: JSON.stringify([
+          { term: 'А, К, М, О, Т', meaning: 'Letras cirílicas que têm o mesmo formato e som do português' },
+          { term: 'В, Н, Р, С, У, Х', meaning: 'Falsos amigos visuais: soam como V, N, R, S, U e KH' },
+          { term: 'Приве́т (Privét)', meaning: 'Oi / Olá informal' },
+          { term: 'Спаси́бо (Spasíbo)', meaning: 'Obrigado(a)' }
+        ]),
+        Speaking_Prompt_Text_And_Video: 'Em 30–45 segundos, pratique em voz alta em russo o micro-diálogo de hoje: cumprimente com "Приве́т!", diga seu nome com "Меня́ зову́т...", diga "О́чень прия́тно!" e agradeça com "Спаси́бо!".',
+        Speaking_Anchor_Chunks_JSON: JSON.stringify([
+          'Приве́т! Как дела́? (Privét! Kak delá?)',
+          'Хорошо́, спаси́бо! (Khoroshó, spasíbo!)',
+          'Меня́ зову́т... (Menyá zovút...)',
+          'О́чень прия́тно! (Óchen priyátno!)'
+        ])
+      };
+
+      const EXTRA_LISTENING_CLIPS = [
+        {
+          id: 'ru-listen-1',
+          title: 'Primeira Saudação no Café (A0)',
+          script: 'Здравствуйте! Дайте, пожалуйста, кофе. Спасибо! Пожалуйста.',
+          translit: 'Zdrávstvuyte! Dáyte, pozháluysta, kófe. Spasíbo! Pozháluysta.',
+          pt: 'Olá (formal)! Me dê, por favor, um café. Obrigado! De nada.',
+          blanks: [
+            { before: 'Дайте, ', answer: 'пожалуйста', after: ', кофе.' },
+            { before: '— ', answer: 'Спасибо', after: '! — Пожалуйста.' }
+          ]
+        },
+        {
+          id: 'ru-listen-2',
+          title: 'Apresentação Rápida (A0/A1)',
+          script: 'Привет! Меня зовут Иван. Я из Бразилии. Очень приятно!',
+          translit: 'Privét! Menyá zovút Iván. Ya iz Brazílii. Óchen priyátno!',
+          pt: 'Oi! Meu nome é Ivan. Eu sou do Brasil. Muito prazer!',
+          blanks: [
+            { before: 'Меня ', answer: 'зовут', after: ' Иван.' },
+            { before: 'Очень ', answer: 'приятно', after: '!' }
+          ]
+        }
+      ];
+
+      const SHADOWING_DRILLS = [
+        { id: 'ru-shad-1', text: 'Привет! Как дела?', translit: 'Privét! Kak delá?', pt: 'Oi! Tudo bem?' },
+        { id: 'ru-shad-2', text: 'Хорошо, спасибо!', translit: 'Khoroshó, spasíbo!', pt: 'Bem, obrigado(a)!' },
+        { id: 'ru-shad-3', text: 'Меня зовут Анна. Очень приятно!', translit: 'Menyá zovút Ánna. Óchen priyátno!', pt: 'Meu nome é Anna. Muito prazer!' },
+        { id: 'ru-shad-4', text: 'Извините, я не понимаю.', translit: 'Izviníte, ya ne ponimáyu.', pt: 'Desculpe, eu não entendo.' }
+      ];
+
+      const INITIAL_VAULT = [
+        { id: 'rv1', term: 'Приве́т', translit: 'Privét', meaning: 'Oi / Olá (informal)', example: 'Приве́т! Как дела́?', category: 'Saudações', mastered: false },
+        { id: 'rv2', term: 'Здра́вствуйте', translit: 'Zdrávstvuyte', meaning: 'Olá (formal)', example: 'Здра́вствуйте! О́чень прия́тно.', category: 'Saudações', mastered: false },
+        { id: 'rv3', term: 'Спаси́бо', translit: 'Spasíbo', meaning: 'Obrigado(a)', example: 'Большо́е спаси́бо!', category: 'Essenciais', mastered: false },
+        { id: 'rv4', term: 'Пожа́луйста', translit: 'Pozháluysta', meaning: 'Por favor / De nada', example: 'Да́йте, пожа́луйста, ко́фе.', category: 'Essenciais', mastered: false },
+        { id: 'rv5', term: 'Да / Нет', translit: 'Da / Nyet', meaning: 'Sim / Não', example: 'Да, я понима́ю. Нет, спаси́бо.', category: 'Essenciais', mastered: false },
+        { id: 'rv6', term: 'Меня́ зову́т...', translit: 'Menyá zovút...', meaning: 'Meu nome é...', example: 'Меня́ зову́т А́нна.', category: 'Apresentação', mastered: false },
+        { id: 'rv7', term: 'Как дела́?', translit: 'Kak delá?', meaning: 'Tudo bem? / Como vão as coisas?', example: 'Приве́т! Как дела́?', category: 'Saudações', mastered: false },
+        { id: 'rv8', term: 'Хорошо́', translit: 'Khoroshó', meaning: 'Bem / Bom', example: 'Всё хорошо́, спаси́бо!', category: 'Essenciais', mastered: false },
+        { id: 'rv9', term: 'О́чень прия́тно', translit: 'Óchen priyátno', meaning: 'Muito prazer', example: 'Меня́ зову́т Ива́н. О́чень прия́тно!', category: 'Apresentação', mastered: false },
+        { id: 'rv10', term: 'Я не понима́ю', translit: 'Ya ne ponimáyu', meaning: 'Eu não entendo', example: 'Извини́те, я не понима́ю.', category: 'Sobrevivência', mastered: false },
+        { id: 'rv11', term: 'Извини́те', translit: 'Izviníte', meaning: 'Com licença / Desculpe (formal)', example: 'Извини́те, где метро́?', category: 'Sobrevivência', mastered: false },
+        { id: 'rv12', term: 'Пока́', translit: 'Poká', meaning: 'Tchau (informal)', example: 'До за́втра! Пока́!', category: 'Saudações', mastered: false }
+      ];
+
+      // ==================== STATE MANAGEMENT ====================
+      const STORAGE_KEY = 'russoquest_state_v1';
+      function todayISO() { return new Date().toISOString().slice(0, 10); }
+      function addDaysISO(days) { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); }
+
+      function loadState() {
+        const defaults = {
+          theme: 'dark',
+          view: 'dashboard',
+          questDay: 'A',
+          xp: 0,
+          streak: 0,
+          minutesToday: 0,
+          lastActiveDate: todayISO(),
+          completedIds: [],
+          submissions: {},
+          videoNotes: {},
+          dailyMinutesHistory: {},
+          questStepsDone: { A: { input: false, output: false, review: false }, B: { input: false, output: false, review: false } },
+          vault: INITIAL_VAULT,
+          journalEntries: [],
+          sheetsUrl: '',
+          lastSyncedAt: '',
+          profile: {
+            Overall_CEFR: 'A0.0',
+            Reading_Level: 'A0.0',
+            Listening_Level: 'A0.0',
+            Writing_Level: 'A0.0',
+            Speaking_Level: 'A0.0',
+            Focus_Areas: 'Alfabeto cirílico (33 letras), falsos amigos visuais (В, Н, Р, С, У, Х), saudações essenciais',
+            Last_AI_Feedback: 'Bem-vindo ao RussoQuest! Comece explorando o Laboratório do Alfabeto Cirílico e o micro-diálogo do Dia 1. Suas respostas reais vão guiar sua evolução contínua de A0 até C2.'
+          },
+          lessons: [DEFAULT_DAILY_LESSON],
+          selectedLessonDate: DEFAULT_DAILY_LESSON.Date,
+          dailyLesson: DEFAULT_DAILY_LESSON,
+          showTranslit: true,
+          showPT: false,
+          writingTab: 'drill',
+          speakingTab: 'timed',
+          vaultMode: 'due',
+          vaultIndex: 0,
+          vaultFlipped: false
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          return {
+            ...defaults,
+            ...parsed,
+            profile: { ...defaults.profile, ...(parsed.profile || {}) },
+            lessons: Array.isArray(parsed.lessons) && parsed.lessons.length ? parsed.lessons : [parsed.dailyLesson || DEFAULT_DAILY_LESSON],
+            vault: Array.isArray(parsed.vault) && parsed.vault.length ? parsed.vault : defaults.vault,
+            completedIds: Array.isArray(parsed.completedIds) ? parsed.completedIds : [],
+            submissions: parsed.submissions && typeof parsed.submissions === 'object' ? parsed.submissions : {},
+            videoNotes: parsed.videoNotes && typeof parsed.videoNotes === 'object' ? parsed.videoNotes : {},
+            dailyMinutesHistory: parsed.dailyMinutesHistory && typeof parsed.dailyMinutesHistory === 'object' ? parsed.dailyMinutesHistory : {},
+            journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : []
+          };
+        } catch (e) { return defaults; }
+      }
+
+      let state = loadState();
+      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function safeJsonParse(str, fb) { if (typeof str === 'object' && str !== null) return str; try { return JSON.parse(str); } catch (e) { return fb; } }
+
+      function parseCefrNumeric(str) {
+        const s = String(str || 'A0.0').toUpperCase();
+        const m = s.match(/(A0|A1|A2|B1|B2|C1|C2)(?:\.(\d))?/);
+        if (!m) return 0;
+        const map = { A0: 0, A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
+        return Math.min(6, (map[m[1]] || 0) + (m[2] ? Number(m[2]) / 10 : 0));
+      }
+
+      function getCefrTrackInfo(code) {
+        const num = parseCefrNumeric(code);
+        const pct = Math.max(3, Math.min(100, Math.round((num / 6.0) * 100)));
+        return { code: String(code || 'A0.0'), num, pct };
+      }
+
+      function getActiveLesson() {
+        if (Array.isArray(state.lessons) && state.lessons.length) {
+          const found = state.lessons.find(l => String(l.Date) === String(state.selectedLessonDate));
+          if (found) return found;
+          return state.lessons[state.lessons.length - 1];
+        }
+        return state.dailyLesson || DEFAULT_DAILY_LESSON;
+      }
+
+      // Transient runtime UI state
+      let focusMode = false;
+      let weeklyChartInstance = null;
+      let liveStudyTimerId = null;
+      let liveStudySeconds = 0;
+      let speakingTimerId = null;
+      let speakingSecondsLeft = 45;
+      let speakingDuration = 45;
+      let speakingRunning = false;
+      let recognition = null;
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let recordedAudioUrl = null;
+      let liveTranscript = '';
+      let isPlayingAudio = false;
+      let audioSpeed = 0.85;
+      let subtitleMode = 'translit';
+      let usedVideoSubtitles = false;
+      let selectedGlossaryWord = null;
+      let selectedLetter = CYRILLIC_GROUPS[0].letters[0];
+      let alphabetQuizAnswers = {};
+      let readingQuizAnswers = {};
+      let listeningBlankInputs = {};
+      let activeClipId = EXTRA_LISTENING_CLIPS[0].id;
+      let trapUserInput = '';
+      let journalDraft = '';
+      let sentencePairIds = [];
+      let sentenceChallengeInput = '';
+      let availableVoices = [];
+
+      // ==================== ANKI SM-2 ====================
+      function normalizeCard(c) {
+        return {
+          ...c,
+          translit: c.translit || c.Translit || c.ipa || '',
+          intervalDays: typeof c.intervalDays === 'number' ? c.intervalDays : (Number(c.Interval_Days) || 0),
+          easeFactor: typeof c.easeFactor === 'number' ? c.easeFactor : (Number(c.Ease_Factor) || 2.5),
+          repetitions: typeof c.repetitions === 'number' ? c.repetitions : (Number(c.Repetitions) || 0),
+          nextReviewDate: c.nextReviewDate || (c.Next_Review_Date ? String(c.Next_Review_Date).slice(0, 10) : todayISO()),
+          lastReviewed: c.lastReviewed || (c.Last_Reviewed ? String(c.Last_Reviewed).slice(0, 10) : ''),
+          mastered: c.mastered === true || String(c.Mastered).toUpperCase() === 'TRUE'
+        };
+      }
+
+      function isCardDue(card) {
+        const c = normalizeCard(card);
+        return !c.nextReviewDate || c.nextReviewDate <= todayISO();
+      }
+
+      function previewSM2(card, rating) {
+        const c = normalizeCard(card);
+        let reps = c.repetitions, interval = c.intervalDays, ease = c.easeFactor;
+        if (rating === 1) {
+          return { repetitions: 0, intervalDays: 0, easeFactor: Math.max(1.3, Number((ease - 0.2).toFixed(2))), nextReviewDate: todayISO(), label: 'Hoje' };
+        }
+        if (rating === 3) {
+          interval = Math.max(1, Math.round((interval || 1) * 1.2));
+          reps = Math.max(1, reps);
+          ease = Math.max(1.3, Number((ease - 0.15).toFixed(2)));
+        } else if (rating === 4) {
+          interval = reps === 0 ? 1 : reps === 1 ? 6 : Math.max(2, Math.round(interval * ease));
+          reps += 1;
+        } else if (rating === 5) {
+          interval = reps === 0 ? 4 : Math.max(4, Math.round((interval || 1) * ease * 1.3));
+          reps += 1;
+          ease = Number((ease + 0.15).toFixed(2));
+        }
+        return { repetitions: reps, intervalDays: interval, easeFactor: ease, nextReviewDate: addDaysISO(interval), label: interval === 1 ? '1 dia' : `${interval} dias` };
+      }
+
+      function pickSentencePair() {
+        const norm = state.vault.map(normalizeCard);
+        const due = norm.filter(isCardDue);
+        const pool = due.length >= 2 ? due : norm;
+        sentencePairIds = [...pool].sort(() => Math.random() - 0.5).slice(0, 2).map(c => c.id);
+        sentenceChallengeInput = '';
+      }
+
+      // ==================== GOOGLE SHEETS SYNC ====================
+      async function syncFromSheets(silent = false) {
+        if (!state.sheetsUrl) return false;
+        try {
+          const res = await fetch(state.sheetsUrl, { method: 'GET' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.profile) {
+            state.profile = { ...state.profile, ...data.profile };
+            if (typeof data.profile.Total_XP === 'number') state.xp = Math.max(state.xp, data.profile.Total_XP);
+            if (typeof data.profile.Streak_Days === 'number') state.streak = Math.max(state.streak, data.profile.Streak_Days);
+          }
+          if (data && Array.isArray(data.lessons) && data.lessons.length) {
+            state.lessons = data.lessons.filter(l => l.Reading_Title);
+            const latest = state.lessons[state.lessons.length - 1];
+            state.dailyLesson = latest;
+            if (!state.lessons.some(l => String(l.Date) === String(state.selectedLessonDate))) state.selectedLessonDate = latest.Date;
+          }
+          if (data && Array.isArray(data.vault) && data.vault.length) {
+            state.vault = data.vault.map(v => normalizeCard({
+              id: String(v.ID || v.id || 'rv-' + Math.random()),
+              term: String(v.Term || v.term || ''),
+              translit: String(v.Translit || v.translit || ''),
+              meaning: String(v.Meaning || v.meaning || ''),
+              example: String(v.Example || v.example || ''),
+              category: String(v.Category || v.category || 'Geral'),
+              Mastered: v.Mastered, Interval_Days: v.Interval_Days, Ease_Factor: v.Ease_Factor,
+              Repetitions: v.Repetitions, Next_Review_Date: v.Next_Review_Date, Last_Reviewed: v.Last_Reviewed
+            })).filter(v => v.term);
+          }
+          if (data && Array.isArray(data.progressLog)) {
+            const dlDate = (getActiveLesson() && getActiveLesson().Date) || todayISO();
+            const todayStr = todayISO();
+            const minByDay = {};
+            data.progressLog.forEach(row => {
+              const rDate = String(row.Date || '').slice(0, 10);
+              const mod = String(row.Module || '');
+              if (rDate) minByDay[rDate] = (minByDay[rDate] || 0) + (Number(row.Minutes_Logged) || 0);
+              if (rDate === dlDate || rDate === todayStr) {
+                if (mod === 'Reading') { const id = 'ru-read-' + dlDate; if (!state.completedIds.includes(id)) state.completedIds.push(id); state.questStepsDone.A.input = true; }
+                else if (mod === 'Listening (YouTube)') { const id = 'ru-yt-' + dlDate; if (!state.completedIds.includes(id)) state.completedIds.push(id); state.questStepsDone.B.input = true; }
+                else if (mod === 'Writing (Drill)') { const id = 'ru-wdrill-' + dlDate; if (!state.completedIds.includes(id)) state.completedIds.push(id); if (!state.submissions[id]) state.submissions[id] = { text: String(row.Writing_Response || '') }; state.questStepsDone.A.output = true; }
+                else if (mod === 'Writing (Journal)') { const id = 'ru-wjour-' + dlDate; if (!state.completedIds.includes(id)) state.completedIds.push(id); if (!state.submissions[id]) state.submissions[id] = { text: String(row.Writing_Response || '') }; state.questStepsDone.A.output = true; }
+                else if (mod === 'Speaking') { const id = 'ru-speak-' + dlDate; if (!state.completedIds.includes(id)) state.completedIds.push(id); if (!state.submissions[id]) state.submissions[id] = { transcript: String(row.Speaking_Transcript || ''), words: Number(row.Words_Spoken) || 0 }; state.questStepsDone.B.output = true; }
+              }
+            });
+            state.dailyMinutesHistory = { ...state.dailyMinutesHistory, ...minByDay };
+            if (minByDay[todayStr] && minByDay[todayStr] > state.minutesToday) state.minutesToday = Math.min(40, minByDay[todayStr]);
+          }
+          state.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          saveState();
+          render();
+          if (!silent) showToast('Sincronizado com sua planilha RussoQuest!', 'emerald');
+          return true;
+        } catch (err) {
+          if (!silent) showToast('Não foi possível conectar à URL do Apps Script. Modo Local ativo.', 'amber');
+          return false;
+        }
+      }
+
+      async function postToSheets(payload) {
+        if (!state.sheetsUrl) return;
+        try {
+          await fetch(state.sheetsUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+        } catch (e) {}
+      }
+
+      // ==================== HELPERS ====================
+      function showToast(message, type = 'emerald') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = 'toast-enter px-4 py-3 rounded-xl border-l-4 shadow-lg text-sm font-medium flex items-center gap-2.5';
+        el.setAttribute('style', `background: var(--bg-card); border-left-color: var(--accent-${type}); color: var(--text-main); border-top: 1px solid var(--border-main); border-right: 1px solid var(--border-main); border-bottom: 1px solid var(--border-main);`);
+        el.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 shrink-0" style="color: var(--accent-${type});"></i><span>${escapeHtml(message)}</span>`;
+        container.appendChild(el);
+        if (window.lucide) window.lucide.createIcons();
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s ease'; setTimeout(() => el.remove(), 260); }, 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Código Apps Script copiado!', 'emerald')).catch(() => fallbackCopy(text));
+        } else { fallbackCopy(text); }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Código Apps Script copiado!', 'emerald'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function speakRussian(text, rate = 0.85, onEnd = null) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Síntese de voz não suportada neste navegador.', 'amber');
+          if (onEnd) onEnd();
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const clean = String(text).replace(/\u0301/g, ''); // strip stress acute accent for cleaner TTS
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = 'ru-RU';
+        utter.rate = rate;
+        if (availableVoices.length) {
+          const ruVoice = availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+          if (ruVoice) utter.voice = ruVoice;
+        }
+        utter.onend = () => { isPlayingAudio = false; if (onEnd) onEnd(); };
+        utter.onerror = () => { isPlayingAudio = false; if (onEnd) onEnd(); };
+        isPlayingAudio = true;
+        window.speechSynthesis.speak(utter);
+      }
+
+      function stopAudio() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); isPlayingAudio = false; }
+
+      function stopSpeakingSession() {
+        if (speakingTimerId) { clearInterval(speakingTimerId); speakingTimerId = null; }
+        if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; }
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') { try { mediaRecorder.stop(); } catch (e) {} }
+        speakingRunning = false;
+      }
+
+      function awardProgress({ id, xp, minutes, questStep, logMeta }) {
+        const alreadyDone = id && state.completedIds.includes(id);
+        let earned = 0;
+        if (id && !alreadyDone) {
+          state.completedIds.push(id);
+          state.xp += xp; earned = xp;
+          state.minutesToday = Math.min(40, state.minutesToday + minutes);
+          state.dailyMinutesHistory[todayISO()] = state.minutesToday;
+          if (state.streak === 0) state.streak = 1;
+          showToast(`+${xp} XP ganhos! (+${minutes} min registrados)`, 'emerald');
+        } else if (!id) {
+          state.xp += xp; earned = xp;
+          state.minutesToday = Math.min(40, state.minutesToday + minutes);
+          state.dailyMinutesHistory[todayISO()] = state.minutesToday;
+          if (state.streak === 0) state.streak = 1;
+          showToast(`+${xp} XP ganhos!`, 'emerald');
+        }
+        if (questStep) {
+          if (questStep === 'reading') state.questStepsDone.A.input = true;
+          if (questStep === 'writing') state.questStepsDone.A.output = true;
+          if (questStep === 'listening') state.questStepsDone.B.input = true;
+          if (questStep === 'speaking') state.questStepsDone.B.output = true;
+          if (questStep === 'review') { state.questStepsDone.A.review = true; state.questStepsDone.B.review = true; }
+        }
+        saveState();
+        updateChrome();
+        if (logMeta) {
+          postToSheets({
+            action: 'logProgress', date: todayISO(), module: logMeta.module || questStep || '',
+            theme: logMeta.theme || getActiveLesson().Theme || 'Russo A0',
+            quizScorePct: logMeta.quizScorePct, usedFullSubtitles: Boolean(logMeta.usedFullSubtitles),
+            writingResponse: logMeta.writingResponse || '', speakingTranscript: logMeta.speakingTranscript || '',
+            wordsSpoken: logMeta.wordsSpoken || 0, xpEarned: earned || xp, minutesLogged: minutes,
+            totalXp: state.xp, streak: state.streak
+          });
+        }
+      }
+
+      function addTermToVault(term, meaning, example, category, translit = '') {
+        const exists = state.vault.some(v => v.term.toLowerCase() === term.toLowerCase());
+        if (exists) { showToast(`"${term}" já está no seu Cofre Anki.`, 'cyan'); return; }
+        const entry = {
+          id: 'rv-' + Date.now(), term, translit, meaning, example: example || '',
+          category: category || 'Geral', mastered: false, intervalDays: 0, easeFactor: 2.5,
+          repetitions: 0, nextReviewDate: todayISO(), lastReviewed: ''
+        };
+        state.vault.unshift(entry);
+        saveState();
+        postToSheets({ action: 'saveVocab', ...entry });
+        updateChrome();
+        showToast(`"${term}" salvo no Cofre Anki!`, 'violet');
+      }
+
+      function renderCyrillicKeyboard(targetId) {
+        return `
+          <div class="subtle-box rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-muted">
+              <span class="font-bold">Teclado Cirílico Virtual (clique para inserir)</span>
+              <div class="flex gap-1.5">
+                <button data-vk-space="${targetId}" type="button" class="px-2 py-0.5 rounded bg-slate-700/40 text-xs font-semibold">Espaço</button>
+                <button data-vk-back="${targetId}" type="button" class="px-2 py-0.5 rounded bg-slate-700/40 text-xs font-semibold">⌫</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${CYRILLIC_KEYS.map(ch => `<button data-vk-char="${ch}" data-vk-target="${targetId}" type="button" class="card px-2.5 py-1.5 rounded-lg text-sm font-bold hover:opacity-80 transition">${ch}</button>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        const icon = document.getElementById('theme-icon');
+        const label = document.getElementById('theme-label');
+        if (icon && label) {
+          icon.setAttribute('data-lucide', state.theme === 'dark' ? 'sun' : 'moon');
+          label.textContent = state.theme === 'dark' ? 'Modo Claro' : 'Modo Escuro';
+          if (window.lucide) window.lucide.createIcons();
+        }
+      }
+
+      function closeMobileNav() {
+        document.getElementById('left-sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobile-sidebar-backdrop').classList.add('hidden');
+      }
+      function openMobileNav() {
+        document.getElementById('left-sidebar').classList.remove('-translate-x-full');
+        document.getElementById('mobile-sidebar-backdrop').classList.remove('hidden');
+      }
+
+      function updateChrome() {
+        const xpPerLevel = 300;
+        const level = Math.floor(state.xp / xpPerLevel) + 1;
+        const curXp = state.xp % xpPerLevel;
+        const pct = Math.min(100, Math.round((curXp / xpPerLevel) * 100));
+        const cefr = (state.profile && state.profile.Overall_CEFR) || 'A0.0';
+
+        document.getElementById('hdr-level-badge').textContent = `${cefr} · Nv. ${level}`;
+        document.getElementById('hdr-xp-text').textContent = `${curXp} / ${xpPerLevel} XP`;
+        document.getElementById('hdr-xp-bar').style.width = `${pct}%`;
+        document.getElementById('hdr-streak').textContent = `${state.streak} ${state.streak === 1 ? 'dia' : 'dias'}`;
+        const liveExtra = liveStudyTimerId ? ` (${Math.floor(liveStudySeconds / 60)}:${String(liveStudySeconds % 60).padStart(2, '0')})` : '';
+        document.getElementById('hdr-minutes').textContent = `${state.minutesToday} / 40 min${liveExtra}`;
+        document.getElementById('sync-dot').style.background = state.sheetsUrl ? 'var(--accent-emerald)' : 'var(--accent-amber)';
+        document.getElementById('sync-label').textContent = state.sheetsUrl ? 'Sheets Live' : 'Sheets Sync';
+        document.getElementById('nav-vault-badge').textContent = String(state.vault.filter(isCardDue).length);
+
+        const titles = { dashboard: 'Dashboard', alphabet: 'Laboratório do Alfabeto Cirílico', reading: 'Reading (Leitura)', listening: 'Listening (Escuta)', writing: 'Writing (Escrita)', speaking: 'Speaking (Fala)', vault: 'Cofre de Vocabulário (Anki)' };
+        document.getElementById('top-view-title').textContent = titles[state.view] || 'RussoQuest';
+
+        const canFocus = state.view === 'reading' || state.view === 'writing';
+        const focusBtn = document.getElementById('btn-focus-mode');
+        const sidebar = document.getElementById('left-sidebar');
+        if (canFocus) { focusBtn.classList.remove('hidden'); focusBtn.classList.add('flex'); }
+        else { focusBtn.classList.add('hidden'); focusBtn.classList.remove('flex'); focusMode = false; }
+        document.getElementById('focus-mode-label').textContent = focusMode ? 'Sair do Foco' : 'Modo Foco';
+        if (focusMode && canFocus) sidebar.classList.add('lg:hidden'); else sidebar.classList.remove('lg:hidden');
+
+        const archSel = document.getElementById('lesson-archive-select');
+        const list = Array.isArray(state.lessons) && state.lessons.length ? state.lessons : [DEFAULT_DAILY_LESSON];
+        const activeDate = String(getActiveLesson().Date || '');
+        archSel.innerHTML = [...list].reverse().map((l, idx) => `<option value="${escapeHtml(l.Date)}" ${String(l.Date) === activeDate ? 'selected' : ''}>${idx === 0 ? '★ Atual · ' : ''}${escapeHtml(l.Date)} (${escapeHtml(l.Theme || 'Lição')})</option>`).join('');
+
+        document.querySelectorAll('.nav-pill').forEach(btn => {
+          const active = btn.getAttribute('data-nav') === state.view;
+          btn.style.backgroundColor = active ? 'var(--accent-emerald-bg)' : 'transparent';
+          btn.style.color = active ? 'var(--accent-emerald)' : 'var(--text-muted)';
+        });
+      }
+
+      function navigate(view) {
+        stopAudio(); stopSpeakingSession(); closeMobileNav();
+        state.view = view;
+        if (view !== 'reading' && view !== 'writing') focusMode = false;
+        selectedGlossaryWord = null;
+        saveState();
+        render();
+      }
+
+      // ==================== VIEWS ====================
+      function renderDashboard() {
+        const day = state.questDay;
+        const steps = state.questStepsDone[day];
+        const dueCards = state.vault.filter(isCardDue).length;
+        const dl = getActiveLesson();
+        const prof = state.profile || {};
+        const cefrTrack = getCefrTrackInfo(prof.Overall_CEFR || 'A0.0');
+
+        return `
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div class="xl:col-span-8 flex flex-col gap-6">
+              <section class="surface rounded-2xl p-5 sm:p-6" style="border-color: rgba(244, 63, 94, 0.32);">
+                <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+                  <div>
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--accent-rose);">
+                      <i data-lucide="target" class="w-3.5 h-3.5"></i> Lição · ${escapeHtml(dl.Date || 'Hoje')} · ${escapeHtml(dl.Theme || 'Primeiros Passos')}
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Missão Diária (40 min)</h1>
+                    <p class="text-sm text-muted mt-1">Comece do zero absoluto dominando o alfabeto cirílico e avançando nas 4 habilidades até o nível avançado (C1/C2).</p>
+                  </div>
+                  <div class="subtle-box p-1 rounded-xl flex items-center gap-1">
+                    <button id="btn-day-a" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold" style="${day === 'A' ? 'background: var(--accent-emerald); color: #052e16;' : 'color: var(--text-muted);'}">Dia A · Ler + Escrever</button>
+                    <button id="btn-day-b" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold" style="${day === 'B' ? 'background: var(--accent-emerald); color: #052e16;' : 'color: var(--text-muted);'}">Dia B · Vídeo + Falar</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                  <button data-quest-jump="${day === 'A' ? 'reading' : 'listening'}" class="subtle-box rounded-xl p-3.5 text-left flex items-center gap-3 hover:opacity-90">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background: ${steps.input ? 'var(--accent-emerald)' : 'var(--accent-amber-bg)'}; color: ${steps.input ? '#052e16' : 'var(--accent-amber)'};">
+                      <i data-lucide="${steps.input ? 'check' : (day === 'A' ? 'book-open' : 'headphones')}" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <div class="text-xs font-bold">${day === 'A' ? '1. Reading (15m)' : '1. Vídeo & Escuta (15m)'}</div>
+                      <div class="text-[11px] text-muted">${steps.input ? 'Concluído' : 'Input do dia'}</div>
+                    </div>
+                  </button>
+                  <button data-quest-jump="${day === 'A' ? 'writing' : 'speaking'}" class="subtle-box rounded-xl p-3.5 text-left flex items-center gap-3 hover:opacity-90">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background: ${steps.output ? 'var(--accent-emerald)' : 'var(--accent-cyan-bg)'}; color: ${steps.output ? '#052e16' : 'var(--accent-cyan)'};">
+                      <i data-lucide="${steps.output ? 'check' : (day === 'A' ? 'pen-tool' : 'mic')}" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <div class="text-xs font-bold">${day === 'A' ? '2. Writing (15m)' : '2. Speaking (15m)'}</div>
+                      <div class="text-[11px] text-muted">${steps.output ? 'Concluído' : 'Prática ativa'}</div>
+                    </div>
+                  </button>
+                  <button data-quest-jump="vault" class="subtle-box rounded-xl p-3.5 text-left flex items-center gap-3 hover:opacity-90">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background: ${steps.review ? 'var(--accent-emerald)' : 'var(--accent-violet-bg)'}; color: ${steps.review ? '#052e16' : 'var(--accent-violet)'};">
+                      <i data-lucide="${steps.review ? 'check' : 'layers'}" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <div class="text-xs font-bold">3. Cofre Anki (10m)</div>
+                      <div class="text-[11px] text-muted">${steps.review ? 'Concluído' : `${dueCards} cartões hoje`}</div>
+                    </div>
+                  </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <button data-open-module="alphabet" type="button" class="subtle-box px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:opacity-90" style="color: var(--accent-rose);">
+                    <i data-lucide="languages" class="w-4 h-4"></i> Abrir Laboratório Cirílico (33 letras)
+                  </button>
+                  <button id="btn-start-quest" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-md transition hover:opacity-95" style="background: var(--accent-emerald); color: #052e16;">
+                    <i data-lucide="play" class="w-4 h-4"></i> Iniciar Próxima Etapa
+                  </button>
+                </div>
+              </section>
+
+              <!-- Adaptive CEFR A0 -> C2 -->
+              <section class="surface rounded-2xl p-5 border-l-4 space-y-4" style="border-left-color: var(--accent-cyan);">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--accent-cyan);">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Evolução CEFR Adaptativa (A0 → C2)
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                    <span class="px-2 py-0.5 rounded-md subtle-box">R: ${escapeHtml(prof.Reading_Level || 'A0.0')}</span>
+                    <span class="px-2 py-0.5 rounded-md subtle-box">L: ${escapeHtml(prof.Listening_Level || 'A0.0')}</span>
+                    <span class="px-2 py-0.5 rounded-md subtle-box">W: ${escapeHtml(prof.Writing_Level || 'A0.0')}</span>
+                    <span class="px-2 py-0.5 rounded-md subtle-box">S: ${escapeHtml(prof.Speaking_Level || 'A0.0')}</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold text-muted mb-1.5">
+                    <span>A0 Zero</span><span>A1</span><span>A2</span><span>B1</span><span>B2</span><span>C1</span><span>C2</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full overflow-hidden" style="background: var(--bg-subtle);">
+                    <div class="h-full rounded-full transition-all duration-500" style="width: ${cefrTrack.pct}%; background: linear-gradient(90deg, #f43f5e, #f59e0b, #10b981, #06b6d4, #8b5cf6);"></div>
+                  </div>
+                </div>
+                <p class="text-sm text-soft leading-relaxed">${escapeHtml(prof.Last_AI_Feedback || '')}</p>
+              </section>
+
+              <!-- 2x2 Skill Cards -->
+              <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button data-open-module="reading" class="card card-interactive rounded-2xl p-5 text-left flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between">
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--accent-amber-bg); color: var(--accent-amber);"><i data-lucide="book-open" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">+120 XP</span>
+                  </div>
+                  <div>
+                    <h2 class="text-base font-bold">Reading (Leitura)</h2>
+                    <p class="text-xs text-muted mt-1">Diálogos em cirílico com sílaba tônica, transliteração ocultável, áudio ru-RU e glossário clicável.</p>
+                  </div>
+                </button>
+                <button data-open-module="listening" class="card card-interactive rounded-2xl p-5 text-left flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between">
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--accent-violet-bg); color: var(--accent-violet);"><i data-lucide="headphones" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">+120 XP</span>
+                  </div>
+                  <div>
+                    <h2 class="text-base font-bold">Listening (Escuta)</h2>
+                    <p class="text-xs text-muted mt-1">Vídeo do YouTube da lição + bloco de anotações espelhado em Speaking + áudios lentos em russo.</p>
+                  </div>
+                </button>
+                <button data-open-module="writing" class="card card-interactive rounded-2xl p-5 text-left flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between">
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--accent-cyan-bg); color: var(--accent-cyan);"><i data-lucide="pen-tool" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">+150 XP</span>
+                  </div>
+                  <div>
+                    <h2 class="text-base font-bold">Writing (Escrita)</h2>
+                    <p class="text-xs text-muted mt-1">Teclado cirílico virtual integrado para praticar suas primeiras palavras e frases sem instalar nada.</p>
+                  </div>
+                </button>
+                <button data-open-module="speaking" class="card card-interactive rounded-2xl p-5 text-left flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between">
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);"><i data-lucide="mic" class="w-5 h-5"></i></div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">+150 XP</span>
+                  </div>
+                  <div>
+                    <h2 class="text-base font-bold">Speaking (Fala)</h2>
+                    <p class="text-xs text-muted mt-1">Grave e ouça sua própria pronúncia em russo, com frases-âncora e shadowing lento (0.75x).</p>
+                  </div>
+                </button>
+              </section>
+            </div>
+
+            <aside class="xl:col-span-4 flex flex-col gap-6">
+              <section class="surface rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <h2 class="text-sm font-bold flex items-center gap-1.5"><i data-lucide="trending-up" class="w-4 h-4" style="color: var(--accent-emerald);"></i> Estudo Semanal (Min)</h2>
+                  <span class="text-[11px] text-muted">Meta: 40m/dia</span>
+                </div>
+                <div class="relative h-48"><canvas id="weekly-chart"></canvas></div>
+              </section>
+
+              <section class="surface rounded-2xl p-5 flex flex-col items-center text-center">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center mb-2.5" style="background: var(--accent-violet-bg); color: var(--accent-violet);"><i data-lucide="layers" class="w-5 h-5"></i></div>
+                <h2 class="text-sm font-bold">Cofre de Vocabulário (Anki)</h2>
+                <p class="text-xs text-muted mt-1 mb-3"><strong class="text-soft">${dueCards} cartões</strong> vencem hoje · Atalhos: Espaço e 1–4</p>
+                <button data-open-module="vault" type="button" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold transition hover:opacity-90" style="background: var(--text-main); color: var(--bg-app);">Revisar Agora</button>
+              </section>
+
+              <section class="surface rounded-2xl p-5">
+                <h2 class="text-sm font-bold mb-2">Foco Atual (A0 → A1)</h2>
+                <p class="text-xs text-soft leading-relaxed">${escapeHtml(prof.Focus_Areas || '')}</p>
+              </section>
+            </aside>
+          </div>
+        `;
+      }
+
+      function renderAlphabet() {
+        const quizDone = state.completedIds.includes('cyrillic-quiz-1');
+        return `
+          <div class="flex flex-col gap-6">
+            <div class="surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border-l-4" style="border-left-color: var(--accent-rose);">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--accent-rose);">Letra Selecionada</div>
+                <div class="flex items-center gap-3">
+                  <span class="text-3xl font-extrabold">${escapeHtml(selectedLetter.char)}</span>
+                  <div>
+                    <div class="text-sm font-bold">Som: <span style="color: var(--accent-cyan);">${escapeHtml(selectedLetter.sound)}</span></div>
+                    <div class="text-xs text-soft">${escapeHtml(selectedLetter.tip)}</div>
+                    <div class="text-xs text-muted mt-0.5">Exemplo: <strong>${escapeHtml(selectedLetter.ex)}</strong></div>
+                  </div>
+                </div>
+              </div>
+              <button id="btn-speak-letter" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2" style="background: var(--accent-rose); color: #fff;">
+                <i data-lucide="volume-2" class="w-4 h-4"></i> Ouvir Pronúncia (ru-RU)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              ${CYRILLIC_GROUPS.map(grp => `
+                <section class="surface rounded-2xl p-5 space-y-3">
+                  <div>
+                    <h2 class="text-sm font-extrabold" style="color: var(--accent-${grp.color});">${grp.title}</h2>
+                    <p class="text-xs text-muted mt-0.5">${grp.subtitle}</p>
+                  </div>
+                  <div class="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                    ${grp.letters.map((l, li) => {
+                      const active = selectedLetter.char === l.char;
+                      return `
+                        <button data-letter-grp="${grp.id}" data-letter-idx="${li}" type="button" class="card rounded-xl p-2.5 text-center transition hover:opacity-90" style="${active ? `border-color: var(--accent-${grp.color}); background: var(--accent-${grp.color}-bg);` : ''}">
+                          <div class="text-lg font-extrabold leading-none">${l.char.split(' ')[0]}</div>
+                          <div class="text-[11px] font-semibold text-muted mt-1">${escapeHtml(l.sound)}</div>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </section>
+              `).join('')}
+            </div>
+
+            <!-- Quick Cyrillic Recognition Quiz -->
+            <section class="surface rounded-2xl p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold">Mini-Quiz de Reconhecimento Cirílico</h2>
+                ${quizDone ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">✓ Concluído (+60 XP)</span>' : '<span class="text-xs text-muted">+60 XP</span>'}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${CYRILLIC_QUIZ.map((item, qi) => {
+                  const picked = alphabetQuizAnswers[qi];
+                  return `
+                    <div class="subtle-box rounded-xl p-4 space-y-2.5">
+                      <p class="text-xs font-bold">${qi + 1}. ${escapeHtml(item.q)}</p>
+                      <div class="flex flex-wrap gap-2">
+                        ${item.opts.map((opt, oi) => {
+                          let st = 'background: var(--bg-card); border-color: var(--border-main);';
+                          if (picked !== undefined || quizDone) {
+                            if (oi === item.ans) st = 'background: var(--accent-emerald-bg); border-color: var(--accent-emerald);';
+                            else if (oi === picked && oi !== item.ans) st = 'background: rgba(239,68,68,0.14); border-color: #ef4444;';
+                          }
+                          return `<button data-aq-q="${qi}" data-aq-o="${oi}" type="button" ${quizDone ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border text-xs font-semibold" style="${st}">${escapeHtml(opt)}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      function renderReading() {
+        const dl = getActiveLesson();
+        const artId = 'ru-read-' + (dl.Date || 'today');
+        const isCompleted = state.completedIds.includes(artId);
+        const paragraphs = String(dl.Reading_Text || DEFAULT_DAILY_LESSON.Reading_Text).split('||').filter(Boolean);
+        const translits = String(dl.Reading_Translit || DEFAULT_DAILY_LESSON.Reading_Translit).split('||').filter(Boolean);
+        const pts = String(dl.Reading_PT || DEFAULT_DAILY_LESSON.Reading_PT).split('||').filter(Boolean);
+        const glossary = safeJsonParse(dl.Reading_Glossary_JSON, safeJsonParse(DEFAULT_DAILY_LESSON.Reading_Glossary_JSON, {}));
+        const questions = safeJsonParse(dl.Reading_Quiz_JSON, safeJsonParse(DEFAULT_DAILY_LESSON.Reading_Quiz_JSON, []));
+
+        function formatRuParagraph(p) {
+          const parts = p.split(/(\{\{.+?\}\})/g);
+          return parts.map(part => {
+            const gm = part.match(/^\{\{(.+?)\}\}$/);
+            if (gm) {
+              const w = gm[1];
+              const act = selectedGlossaryWord === w ? 'active-word' : '';
+              return `<button type="button" data-glossary="${escapeHtml(w)}" class="glossary-word ${act}">${escapeHtml(w)}</button>`;
+            }
+            return escapeHtml(part).replace(/([А-Яа-яЁё\u0301]{2,})/g, (w) => {
+              const act = selectedGlossaryWord === w ? 'active-word' : '';
+              return `<button type="button" data-any-ru="${escapeHtml(w)}" class="readable-word ${act}">${w}</button>`;
+            });
+          }).join('');
+        }
+
+        const gEntry = selectedGlossaryWord ? (glossary[selectedGlossaryWord] ? { word: selectedGlossaryWord, ...glossary[selectedGlossaryWord] } : { word: selectedGlossaryWord, translit: 'Clique em Ouvir', pos: 'termo do texto', meaning: 'Termo clicado no texto — ouça a pronúncia em russo ou salve no Cofre Anki para revisar.', example: '' }) : null;
+
+        return `
+          <div class="grid grid-cols-1 ${focusMode ? 'max-w-3xl mx-auto' : 'lg:grid-cols-12'} gap-6">
+            <section class="${focusMode ? 'w-full' : 'lg:col-span-8'} flex flex-col gap-5">
+              <article class="surface rounded-2xl p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full" style="background: var(--accent-amber-bg); color: var(--accent-amber);">${escapeHtml(dl.Target_Level || 'A0 → A1')} · ${escapeHtml(dl.Theme || '')}</span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-toggle-translit" type="button" class="subtle-box px-2.5 py-1 rounded-lg text-xs font-bold" style="${state.showTranslit ? 'color: var(--accent-cyan);' : ''}">Transliteração: ${state.showTranslit ? 'ON' : 'OFF'}</button>
+                    <button id="btn-toggle-pt" type="button" class="subtle-box px-2.5 py-1 rounded-lg text-xs font-bold" style="${state.showPT ? 'color: var(--accent-emerald);' : ''}">Tradução PT: ${state.showPT ? 'ON' : 'OFF'}</button>
+                    <button id="btn-read-ru-slow" type="button" class="subtle-box px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1"><i data-lucide="volume-2" class="w-3.5 h-3.5" style="color: var(--accent-amber);"></i> Ouvir (0.75x)</button>
+                  </div>
+                </div>
+                <h1 class="text-2xl font-extrabold mb-5">${escapeHtml(dl.Reading_Title || '')}</h1>
+                <div class="space-y-4">
+                  ${paragraphs.map((p, idx) => `
+                    <div class="subtle-box rounded-xl p-4 space-y-1.5">
+                      <p class="text-lg leading-relaxed font-medium">${formatRuParagraph(p)}</p>
+                      ${state.showTranslit && translits[idx] ? `<p class="text-xs font-semibold" style="color: var(--accent-cyan);">${escapeHtml(translits[idx])}</p>` : ''}
+                      ${state.showPT && pts[idx] ? `<p class="text-xs text-muted italic">${escapeHtml(pts[idx])}</p>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </article>
+
+              <div class="surface rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h2 class="text-base font-bold">Compreensão do Texto</h2>
+                  ${isCompleted ? '<span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">✓ Concluído e Travado</span>' : ''}
+                </div>
+                <div class="space-y-4">
+                  ${questions.map((q, qi) => {
+                    const saved = state.submissions[artId] && state.submissions[artId].answers ? state.submissions[artId].answers[qi] : undefined;
+                    const picked = saved !== undefined ? saved : readingQuizAnswers[`${artId}-${qi}`];
+                    const showRes = isCompleted || picked !== undefined;
+                    return `
+                      <div>
+                        <p class="text-sm font-semibold mb-2">${qi + 1}. ${escapeHtml(q.prompt)}</p>
+                        <div class="space-y-2">
+                          ${q.options.map((opt, oi) => {
+                            let st = 'background: var(--bg-subtle); border-color: var(--border-main);';
+                            if (showRes) {
+                              if (oi === q.answer) st = 'background: var(--accent-emerald-bg); border-color: var(--accent-emerald);';
+                              else if (oi === picked && oi !== q.answer) st = 'background: rgba(239,68,68,0.14); border-color: #ef4444;';
+                            }
+                            return `<button data-rquiz-q="${qi}" data-rquiz-o="${oi}" type="button" ${isCompleted ? 'disabled' : ''} class="w-full text-left px-4 py-2.5 rounded-xl border text-sm ${isCompleted ? 'opacity-85 cursor-not-allowed' : ''}" style="${st}">${escapeHtml(opt)}</button>`;
+                          }).join('')}
+                        </div>
+                        ${showRes ? `<p class="text-xs text-muted mt-1.5"><strong>Dica:</strong> ${escapeHtml(q.explanation || '')}</p>` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </section>
+
+            ${!focusMode ? `
+              <aside class="lg:col-span-4">
+                <div class="surface rounded-2xl p-5 sticky top-20 space-y-3">
+                  <div class="text-xs font-bold uppercase tracking-wider flex items-center justify-between" style="color: var(--accent-cyan);">
+                    <span>Glossário Interativo</span><span class="text-[10px] text-muted">Clique em qualquer palavra</span>
+                  </div>
+                  ${gEntry ? `
+                    <div class="flex items-center justify-between">
+                      <h3 class="text-xl font-extrabold">${escapeHtml(gEntry.word)}</h3>
+                      <button id="btn-speak-gloss" type="button" class="subtle-box p-2 rounded-lg"><i data-lucide="volume-2" class="w-4 h-4" style="color: var(--accent-cyan);"></i></button>
+                    </div>
+                    <div class="text-xs text-muted">${escapeHtml(gEntry.translit || gEntry.ipa || '')} · <em>${escapeHtml(gEntry.pos || '')}</em></div>
+                    <p class="text-sm text-soft">${escapeHtml(gEntry.meaning)}</p>
+                    ${gEntry.example ? `<p class="text-xs text-muted italic">"${escapeHtml(gEntry.example)}"</p>` : ''}
+                    <a href="https://en.wiktionary.org/wiki/${encodeURIComponent(gEntry.word.replace(/\u0301/g, '').toLowerCase())}#Russian" target="_blank" rel="noopener noreferrer" class="block text-xs font-bold underline" style="color: var(--accent-cyan);">Ver detalhes no Wiktionary ↗</a>
+                    <button id="btn-save-gloss" type="button" class="w-full py-2 rounded-xl text-xs font-bold" style="background: var(--accent-violet); color: #fff;">+ Salvar no Cofre Anki</button>
+                  ` : `
+                    <p class="text-xs text-muted leading-relaxed">Clique em qualquer palavra em russo no texto para ouvir a pronúncia, ver o significado e adicionar ao seu Cofre Anki.</p>
+                  `}
+                </div>
+              </aside>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      function renderListening() {
+        const dl = getActiveLesson();
+        const ytId = dl.YouTube_Video_ID || 'Oxd4IUHrv6k';
+        const ytDoneId = 'ru-yt-' + (dl.Date || 'today');
+        const ytDone = state.completedIds.includes(ytDoneId);
+        const ytVocab = safeJsonParse(dl.Listening_Key_Vocab_JSON, []);
+        const currentNote = state.videoNotes[dl.Date || 'today'] || '';
+        const clip = EXTRA_LISTENING_CLIPS.find(c => c.id === activeClipId) || EXTRA_LISTENING_CLIPS[0];
+        const clipDone = state.completedIds.includes(clip.id);
+
+        return `
+          <div class="flex flex-col gap-6">
+            <section class="surface rounded-2xl p-6" style="border-color: rgba(139, 92, 246, 0.35);">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full" style="background: var(--accent-emerald-bg); color: var(--accent-emerald);">★ Vídeo da Lição · ${escapeHtml(dl.Theme || '')}</span>
+                  <h1 class="text-xl font-extrabold mt-2">${escapeHtml(dl.YouTube_Title || '')}</h1>
+                  <p class="text-xs text-muted">${escapeHtml(dl.YouTube_Channel || 'YouTube')} · Suas anotações abaixo aparecem automaticamente na aba Speaking!</p>
+                </div>
+                <a href="${escapeHtml(dl.YouTube_URL || ('https://www.youtube.com/watch?v=' + ytId))}" target="_blank" rel="noopener noreferrer" class="subtle-box px-3 py-1.5 rounded-lg text-xs font-bold">Abrir no YouTube ↗</a>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div class="lg:col-span-7 flex flex-col gap-4">
+                  <div class="relative w-full overflow-hidden rounded-xl border" style="padding-top: 56.25%; border-color: var(--border-main); background: #000;">
+                    <iframe class="absolute inset-0 w-full h-full" src="https://www.youtube.com/embed/${encodeURIComponent(ytId)}?rel=0&modestbranding=1" title="${escapeHtml(dl.YouTube_Title || 'Vídeo Russo')}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                  </div>
+                  <div class="subtle-box rounded-xl p-4">
+                    <label for="video-notes-input" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--accent-cyan);">Anotações do Vídeo (Espelhadas em Speaking)</label>
+                    <textarea id="video-notes-input" rows="3" placeholder="Anote letras, sons ou expressões do vídeo que você quer lembrar na hora de falar..." class="w-full rounded-xl p-3 text-xs">${escapeHtml(currentNote)}</textarea>
+                  </div>
+                </div>
+
+                <div class="lg:col-span-5 flex flex-col gap-3">
+                  <div class="subtle-box rounded-xl p-4 space-y-2">
+                    <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-violet);">Pontos-Chave do Vídeo</div>
+                    ${ytVocab.map(v => `
+                      <div class="flex items-start justify-between gap-2 text-xs">
+                        <span><strong style="color: var(--accent-cyan);">${escapeHtml(v.term)}</strong>: <span class="text-soft">${escapeHtml(v.meaning)}</span></span>
+                        <button data-save-ru-term="${escapeHtml(v.term)}" data-save-ru-mean="${escapeHtml(v.meaning)}" type="button" class="shrink-0 font-bold px-2 py-0.5 rounded-md" style="background: var(--accent-violet-bg); color: var(--accent-violet);">+ Cofre</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <label class="subtle-box rounded-xl p-3 flex items-center gap-2 text-xs text-soft ${ytDone ? 'opacity-70' : 'cursor-pointer'}">
+                    <input id="chk-video-subtitles" type="checkbox" ${usedVideoSubtitles ? 'checked' : ''} ${ytDone ? 'disabled' : ''} class="w-4 h-4" />
+                    <span>Precisei de legenda completa ao assistir</span>
+                  </label>
+                  <button id="btn-complete-youtube" type="button" ${ytDone ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl text-sm font-bold ${ytDone ? 'opacity-70 cursor-not-allowed' : ''}" style="background: var(--accent-emerald); color: #052e16;">${ytDone ? '✓ Vídeo Concluído e Travado' : 'Concluir Vídeo do Dia (+120 XP)'}</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Bonus Slow Russian Audio Drills -->
+            <section class="surface rounded-2xl p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-extrabold">Treino de Áudio em Russo (ru-RU)</h2>
+                <div class="flex gap-2">
+                  ${EXTRA_LISTENING_CLIPS.map(c => `<button data-sel-clip="${c.id}" type="button" class="px-3 py-1 rounded-lg text-xs font-bold" style="${c.id === clip.id ? 'background: var(--accent-violet); color: #fff;' : 'background: var(--bg-subtle); color: var(--text-muted);'}">${escapeHtml(c.title)}</button>`).join('')}
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-play-ru-clip" type="button" class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5" style="background: var(--accent-violet); color: #fff;"><i data-lucide="play" class="w-3.5 h-3.5"></i> Ouvir Áudio (${audioSpeed}x)</button>
+                ${[0.7, 0.85, 1.0].map(sp => `<button data-ru-spd="${sp}" type="button" class="subtle-box px-2.5 py-1.5 rounded-lg text-xs font-bold" style="${audioSpeed === sp ? 'border-color: var(--accent-violet); color: var(--accent-violet);' : ''}">${sp}x</button>`).join('')}
+                <div class="ml-auto flex gap-1 subtle-box p-1 rounded-lg">
+                  <button data-ru-sub="none" type="button" class="px-2 py-1 rounded text-[11px] font-bold" style="${subtitleMode === 'none' ? 'background: var(--accent-emerald); color: #052e16;' : ''}">Sem legenda</button>
+                  <button data-ru-sub="translit" type="button" class="px-2 py-1 rounded text-[11px] font-bold" style="${subtitleMode === 'translit' ? 'background: var(--accent-emerald); color: #052e16;' : ''}">Cirílico + Translit</button>
+                  <button data-ru-sub="pt" type="button" class="px-2 py-1 rounded text-[11px] font-bold" style="${subtitleMode === 'pt' ? 'background: var(--accent-emerald); color: #052e16;' : ''}">+ Tradução PT</button>
+                </div>
+              </div>
+              <div class="subtle-box rounded-xl p-4 text-sm space-y-1">
+                ${subtitleMode === 'none' ? '<p class="text-xs text-muted italic">Legendas ocultas — tente captar os sons primeiro!</p>' : `<p class="font-bold">${escapeHtml(clip.script)}</p><p class="text-xs" style="color: var(--accent-cyan);">${escapeHtml(clip.translit)}</p>${subtitleMode === 'pt' ? `<p class="text-xs text-muted italic">${escapeHtml(clip.pt)}</p>` : ''}`}
+              </div>
+              <button id="btn-done-ru-clip" type="button" ${clipDone ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-bold ${clipDone ? 'opacity-65 cursor-not-allowed' : ''}" style="background: var(--accent-emerald); color: #052e16;">${clipDone ? '✓ Treino Concluído' : 'Marcar Áudio Praticado (+60 XP)'}</button>
+            </section>
+          </div>
+        `;
+      }
+
+      function renderWriting() {
+        const dl = getActiveLesson();
+        const drillId = 'ru-wdrill-' + (dl.Date || 'today');
+        const jourId = 'ru-wjour-' + (dl.Date || 'today');
+        const drillDone = state.completedIds.includes(drillId);
+        const jourDone = state.completedIds.includes(jourId);
+        const drillText = drillDone && state.submissions[drillId] ? state.submissions[drillId].text : trapUserInput;
+        const jourText = jourDone && state.submissions[jourId] ? state.submissions[jourId].text : journalDraft;
+
+        return `
+          <div class="flex flex-col gap-6 ${focusMode ? 'max-w-3xl mx-auto' : ''}">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl font-extrabold">Writing · Laboratório de Cirílico e Frases</h1>
+                <p class="text-sm text-muted">Use o teclado cirílico virtual abaixo para escrever em russo mesmo sem configurar o teclado do sistema.</p>
+              </div>
+              <div class="subtle-box p-1 rounded-xl flex gap-1">
+                <button data-wtab="drill" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold" style="${state.writingTab === 'drill' ? 'background: var(--accent-cyan); color: #083344;' : 'color: var(--text-muted);'}">Desafio Guiado</button>
+                <button data-wtab="journal" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold" style="${state.writingTab === 'journal' ? 'background: var(--accent-cyan); color: #083344;' : 'color: var(--text-muted);'}">Mini-Diário (${state.journalEntries.length})</button>
+              </div>
+            </div>
+
+            ${state.writingTab === 'drill' ? `
+              <section class="surface rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: var(--accent-cyan-bg); color: var(--accent-cyan);">Desafio do Dia · ${escapeHtml(dl.Theme || '')}</span>
+                  ${drillDone ? '<span class="text-xs font-bold" style="color: var(--accent-emerald);">✓ Enviado e Travado</span>' : '<span class="text-xs text-muted">+150 XP</span>'}
+                </div>
+                <p class="text-base font-bold">${escapeHtml(dl.Writing_Trap_Original || '')}</p>
+                <p class="text-xs text-muted"><strong>Dica:</strong> ${escapeHtml(dl.Writing_Trap_Hint || '')}</p>
+                <textarea id="ru-drill-input" rows="3" ${drillDone ? 'disabled' : ''} placeholder="Digite em cirílico usando o teclado virtual abaixo..." class="w-full rounded-xl p-3.5 text-base">${escapeHtml(drillText)}</textarea>
+                ${!drillDone ? renderCyrillicKeyboard('ru-drill-input') : ''}
+                <button id="btn-submit-ru-drill" type="button" ${drillDone ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl text-sm font-bold ${drillDone ? 'opacity-70 cursor-not-allowed' : ''}" style="background: var(--accent-emerald); color: #052e16;">${drillDone ? '✓ Enviado e Travado' : 'Enviar e Comparar (+150 XP)'}</button>
+                ${drillDone ? `<div class="subtle-box rounded-xl p-4 border-l-4" style="border-left-color: var(--accent-emerald);"><div class="text-xs font-bold text-muted">Modelo sugerido:</div><div class="text-base font-bold mt-1">${escapeHtml(dl.Writing_Trap_Model || '')}</div></div>` : ''}
+              </section>
+            ` : `
+              <section class="surface rounded-2xl p-6 space-y-4">
+                <p class="text-sm font-semibold">${escapeHtml(dl.Writing_Journal_Prompt || '')}</p>
+                <textarea id="ru-journal-input" rows="4" ${jourDone ? 'disabled' : ''} placeholder="Escreva 2 a 3 linhas em russo usando o teclado cirílico virtual..." class="w-full rounded-xl p-3.5 text-base">${escapeHtml(jourText)}</textarea>
+                ${!jourDone ? renderCyrillicKeyboard('ru-journal-input') : ''}
+                <button id="btn-submit-ru-journal" type="button" ${jourDone ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl text-sm font-bold ${jourDone ? 'opacity-70 cursor-not-allowed' : ''}" style="background: var(--accent-emerald); color: #052e16;">${jourDone ? '✓ Diário de Hoje Travado' : 'Salvar Diário (+150 XP)'}</button>
+              </section>
+            `}
+          </div>
+        `;
+      }
+
+      function renderSpeaking() {
+        const dl = getActiveLesson();
+        const speakId = 'ru-speak-' + (dl.Date || 'today');
+        const sDone = state.completedIds.includes(speakId);
+        const sSub = state.submissions[speakId];
+        const chunks = safeJsonParse(dl.Speaking_Anchor_Chunks_JSON, []);
+        const videoNote = state.videoNotes[dl.Date || 'today'] || '';
+        const shownTr = sDone && sSub ? (sSub.transcript || '') : liveTranscript;
+
+        return `
+          <div class="flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl font-extrabold">Speaking · Fala e Pronúncia em Russo</h1>
+                <p class="text-sm text-muted">Grave sua voz, ouça para autocorreção e treine shadowing lento (0.75x).</p>
+              </div>
+              <div class="subtle-box p-1 rounded-xl flex gap-1">
+                <button data-stab="timed" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold" style="${state.speakingTab === 'timed' ? 'background: var(--accent-emerald); color: #052e16;' : 'color: var(--text-muted);'}">Síntese Guiada</button>
+                <button data-stab="shadowing" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold" style="${state.speakingTab === 'shadowing' ? 'background: var(--accent-emerald); color: #052e16;' : 'color: var(--text-muted);'}">Shadowing (0.75x)</button>
+              </div>
+            </div>
+
+            ${state.speakingTab === 'timed' ? `
+              <section class="surface rounded-2xl p-6 space-y-5">
+                <p class="text-sm text-soft leading-relaxed">${escapeHtml(dl.Speaking_Prompt_Text_And_Video || '')}</p>
+                ${videoNote ? `<div class="subtle-box rounded-xl p-4 border-l-4" style="border-left-color: var(--accent-cyan);"><div class="text-xs font-bold uppercase mb-1" style="color: var(--accent-cyan);">Suas Anotações do Vídeo</div><p class="text-xs text-soft whitespace-pre-line">${escapeHtml(videoNote)}</p></div>` : ''}
+                <div class="subtle-box rounded-xl p-4">
+                  <div class="text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--accent-emerald);">Frases-Âncora (clique para ouvir)</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${chunks.map(c => `<button data-speak-chunk="${escapeHtml(c.split('(')[0].trim())}" type="button" class="card text-left text-xs text-soft px-3 py-2.5 rounded-lg hover:opacity-85">🔊 ${escapeHtml(c)}</button>`).join('')}
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-4">
+                  <div class="text-3xl font-extrabold tabular-nums px-4 py-2 rounded-xl subtle-box" id="speaking-timer-display">00:${String(speakingSecondsLeft).padStart(2, '0')}</div>
+                  <button id="btn-toggle-speaking" type="button" ${sDone ? 'disabled' : ''} class="px-5 py-3 rounded-xl text-sm font-bold flex items-center gap-2 ${sDone ? 'opacity-60 cursor-not-allowed' : ''}" style="background: ${speakingRunning ? '#ef4444' : 'var(--accent-emerald)'}; color: ${speakingRunning ? '#fff' : '#052e16'};">
+                    <i data-lucide="${sDone ? 'lock' : (speakingRunning ? 'square' : 'mic')}" class="w-4 h-4"></i> ${sDone ? 'Concluído e Travado' : (speakingRunning ? 'Parar Gravação' : 'Gravar Voz (ru-RU)')}
+                  </button>
+                  <button id="btn-complete-speaking" type="button" ${sDone ? 'disabled' : ''} class="subtle-box px-4 py-3 rounded-xl text-xs font-bold ${sDone ? 'opacity-60 cursor-not-allowed' : ''}">${sDone ? '✓ Enviado' : 'Enviar Prática (+150 XP)'}</button>
+                </div>
+                ${recordedAudioUrl ? `<div class="subtle-box rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 border-l-4" style="border-left-color: var(--accent-violet);"><span class="text-xs font-bold" style="color: var(--accent-violet);">Ouvir Sua Gravação</span><audio controls src="${recordedAudioUrl}" class="h-9 max-w-full"></audio></div>` : ''}
+                <div class="subtle-box rounded-xl p-4">
+                  <div class="text-xs font-bold text-muted mb-1">Transcrição Capturada (ru-RU)</div>
+                  <p class="text-sm text-soft min-h-[40px]" id="speaking-transcript">${shownTr ? escapeHtml(shownTr) : 'Clique em "Gravar Voz" e fale as frases-âncora em voz alta.'}</p>
+                </div>
+              </section>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${SHADOWING_DRILLS.map(d => `
+                  <div class="surface rounded-2xl p-5 flex flex-col justify-between gap-3">
+                    <div>
+                      <p class="text-lg font-extrabold">${escapeHtml(d.text)}</p>
+                      <p class="text-xs font-semibold mt-1" style="color: var(--accent-cyan);">${escapeHtml(d.translit)}</p>
+                      <p class="text-xs text-muted mt-0.5">${escapeHtml(d.pt)}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-3 border-t" style="border-color: var(--border-main);">
+                      <button data-ru-shad-play="${escapeHtml(d.text)}" data-ru-shad-rate="0.75" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold" style="background: var(--accent-emerald); color: #052e16;">🔊 Lento (0.75x)</button>
+                      <button data-ru-shad-play="${escapeHtml(d.text)}" data-ru-shad-rate="1.0" type="button" class="subtle-box px-3 py-1.5 rounded-lg text-xs font-bold">Normal (1.0x)</button>
+                      <button data-ru-shad-done="${d.id}" type="button" ${state.completedIds.includes(d.id) ? 'disabled' : ''} class="ml-auto text-xs font-bold px-3 py-1.5 rounded-lg ${state.completedIds.includes(d.id) ? 'opacity-60' : ''}" style="background: var(--accent-violet-bg); color: var(--accent-violet);">${state.completedIds.includes(d.id) ? '✓ Feito' : 'Repeti (+30 XP)'}</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function renderVault() {
+        const allNorm = state.vault.map(normalizeCard);
+        const dueList = allNorm.filter(isCardDue);
+        const masteredCount = allNorm.filter(c => c.mastered).length;
+        const activeList = state.vaultMode === 'all' ? allNorm : dueList;
+        if (state.vaultIndex >= activeList.length) state.vaultIndex = 0;
+        const card = activeList[state.vaultIndex] || null;
+
+        if (state.vaultMode === 'sentence' && sentencePairIds.length < 2) pickSentencePair();
+        const pairCards = sentencePairIds.map(id => allNorm.find(c => c.id === id)).filter(Boolean);
+
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <section class="lg:col-span-7 surface rounded-2xl p-6 flex flex-col gap-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 class="text-xl font-extrabold">Cofre de Vocabulário (Anki SM-2)</h1>
+                  <p class="text-xs text-muted">${dueList.length} hoje · ${allNorm.length - masteredCount} aprendendo · ${masteredCount} dominados</p>
+                </div>
+                <div class="subtle-box p-1 rounded-xl flex gap-1">
+                  <button id="btn-vault-due" type="button" class="px-3 py-1 rounded-lg text-xs font-bold" style="${state.vaultMode === 'due' ? 'background: var(--accent-violet); color: #fff;' : 'color: var(--text-muted);'}">Hoje (${dueList.length})</button>
+                  <button id="btn-vault-all" type="button" class="px-3 py-1 rounded-lg text-xs font-bold" style="${state.vaultMode === 'all' ? 'background: var(--accent-violet); color: #fff;' : 'color: var(--text-muted);'}">Todos (${allNorm.length})</button>
+                  <button id="btn-vault-sentence" type="button" class="px-3 py-1 rounded-lg text-xs font-bold" style="${state.vaultMode === 'sentence' ? 'background: var(--accent-cyan); color: #083344;' : 'color: var(--text-muted);'}">Usar em Frase</button>
+                </div>
+              </div>
+
+              ${state.vaultMode === 'sentence' ? `
+                <div class="space-y-4">
+                  <p class="text-sm text-soft">Crie <strong>1 frase autoral em russo</strong> usando as 2 palavras abaixo (pode usar o teclado cirílico virtual):</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${pairCards.map(pc => `<div class="subtle-box rounded-xl p-3.5"><div class="text-base font-extrabold">${escapeHtml(pc.term)}</div><div class="text-xs" style="color: var(--accent-cyan);">${escapeHtml(pc.translit)}</div><div class="text-xs text-muted mt-0.5">${escapeHtml(pc.meaning)}</div></div>`).join('')}
+                  </div>
+                  <textarea id="ru-sentence-input" rows="2" placeholder="Escreva sua frase em cirílico..." class="w-full rounded-xl p-3 text-base">${escapeHtml(sentenceChallengeInput)}</textarea>
+                  ${renderCyrillicKeyboard('ru-sentence-input')}
+                  <div class="flex gap-2">
+                    <button id="btn-submit-ru-pair" type="button" class="px-4 py-2 rounded-xl text-xs font-bold" style="background: var(--accent-emerald); color: #052e16;">Enviar Frase (+40 XP)</button>
+                    <button id="btn-shuffle-ru-pair" type="button" class="subtle-box px-4 py-2 rounded-xl text-xs font-bold">Sortear Outras</button>
+                  </div>
+                </div>
+              ` : card ? `
+                <div id="flashcard-box" class="subtle-box rounded-2xl p-8 min-h-[230px] flex flex-col items-center justify-center text-center cursor-pointer">
+                  ${!state.vaultFlipped ? `
+                    <div class="text-xs font-bold uppercase text-muted mb-2">Clique ou aperte Espaço para virar</div>
+                    <div class="text-3xl font-extrabold mb-1.5">${escapeHtml(card.term)}</div>
+                    <div class="text-xs font-semibold mb-4" style="color: var(--accent-cyan);">${escapeHtml(card.translit)}</div>
+                    <button id="btn-speak-card" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5" style="background: var(--accent-cyan-bg); color: var(--accent-cyan);"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Ouvir em Russo</button>
+                  ` : `
+                    <div class="text-xs font-bold uppercase mb-2" style="color: var(--accent-emerald);">Significado & Exemplo</div>
+                    <div class="text-lg font-bold mb-2">${escapeHtml(card.meaning)}</div>
+                    <p class="text-sm text-muted italic">"${escapeHtml(card.example)}"</p>
+                  `}
+                </div>
+                ${state.vaultFlipped ? `
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    ${[[1,'1 · Again','#f87171','rgba(239,68,68,0.14)'],[3,'2 · Hard','var(--accent-amber)','var(--accent-amber-bg)'],[4,'3 · Good','var(--accent-emerald)','var(--accent-emerald-bg)'],[5,'4 · Easy','var(--accent-cyan)','var(--accent-cyan-bg)']].map(([r,lbl,col,bg]) => `
+                      <button data-srs-rate="${r}" type="button" class="py-2.5 px-3 rounded-xl text-center border" style="background:${bg}; color:${col}; border-color: var(--border-strong);">
+                        <div class="text-xs font-extrabold">${lbl}</div>
+                        <div class="text-[11px]">${previewSM2(card, r).label}</div>
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : `
+                  <div class="flex justify-between">
+                    <button id="btn-card-prev" type="button" class="subtle-box px-4 py-2 rounded-xl text-xs font-bold">← Anterior</button>
+                    <button id="btn-reveal-card" type="button" class="px-5 py-2 rounded-xl text-xs font-bold" style="background: var(--accent-emerald); color: #052e16;">Mostrar Resposta (Espaço)</button>
+                    <button id="btn-card-next" type="button" class="subtle-box px-4 py-2 rounded-xl text-xs font-bold">Próximo →</button>
+                  </div>
+                `}
+              ` : `
+                <div class="subtle-box rounded-2xl p-8 text-center space-y-3">
+                  <h2 class="text-lg font-extrabold">Tudo revisado por hoje!</h2>
+                  <button id="btn-switch-browse-all" type="button" class="px-4 py-2 rounded-xl text-xs font-bold" style="background: var(--accent-violet); color: #fff;">Ver Todos (${allNorm.length})</button>
+                </div>
+              `}
+            </section>
+
+            <aside class="lg:col-span-5 surface rounded-2xl p-6 space-y-4">
+              <h2 class="text-base font-bold">Adicionar Nova Palavra em Russo</h2>
+              <form id="form-add-vocab" class="space-y-3">
+                <div><label class="block text-xs font-semibold text-muted mb-1">Palavra em Cirílico</label><input id="new-vocab-term" type="text" required placeholder="ex.: Ко́фе" class="w-full rounded-xl px-3 py-2 text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-muted mb-1">Transliteração</label><input id="new-vocab-translit" type="text" placeholder="ex.: Kófe" class="w-full rounded-xl px-3 py-2 text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-muted mb-1">Significado em Português</label><input id="new-vocab-meaning" type="text" required placeholder="ex.: Café" class="w-full rounded-xl px-3 py-2 text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-muted mb-1">Exemplo</label><input id="new-vocab-example" type="text" placeholder="ex.: Я люблю́ ко́фе." class="w-full rounded-xl px-3 py-2 text-sm" /></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold" style="background: var(--accent-violet); color: #fff;">+ Adicionar ao Cofre</button>
+              </form>
+            </aside>
+          </div>
+        `;
+      }
+
+      // ==================== CHART & BINDING ====================
+      function renderWeeklyChart() {
+        const canvas = document.getElementById('weekly-chart');
+        if (!canvas || !window.Chart) return;
+        if (weeklyChartInstance) { weeklyChartInstance.destroy(); weeklyChartInstance = null; }
+        const labels = [], values = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(); d.setDate(d.getDate() - i);
+          const iso = d.toISOString().slice(0, 10);
+          labels.push(d.toLocaleDateString('pt-BR', { weekday: 'short' }));
+          values.push(Math.min(40, i === 0 ? Math.max(state.minutesToday, state.dailyMinutesHistory[iso] || 0) : (state.dailyMinutesHistory[iso] || 0)));
+        }
+        const isDark = state.theme === 'dark';
+        weeklyChartInstance = new window.Chart(canvas, {
+          type: 'bar',
+          data: { labels, datasets: [{ data: values, backgroundColor: values.map(v => v >= 35 ? '#10b981' : '#f43f5e'), borderRadius: 6, maxBarThickness: 24 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 45, ticks: { color: isDark ? '#94a3b8' : '#475569', stepSize: 15 }, grid: { color: isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)' } }, x: { ticks: { color: isDark ? '#94a3b8' : '#475569' }, grid: { display: false } } } }
+        });
+      }
+
+      function render() {
+        applyTheme();
+        updateChrome();
+        const main = document.getElementById('main-content');
+        if (state.view === 'dashboard') main.innerHTML = renderDashboard();
+        else if (state.view === 'alphabet') main.innerHTML = renderAlphabet();
+        else if (state.view === 'reading') main.innerHTML = renderReading();
+        else if (state.view === 'listening') main.innerHTML = renderListening();
+        else if (state.view === 'writing') main.innerHTML = renderWriting();
+        else if (state.view === 'speaking') main.innerHTML = renderSpeaking();
+        else if (state.view === 'vault') main.innerHTML = renderVault();
+        if (window.lucide) window.lucide.createIcons();
+        bindViewEvents();
+        if (state.view === 'dashboard') renderWeeklyChart();
+      }
+
+      function rateCurrentVaultCard(rating) {
+        const allNorm = state.vault.map(normalizeCard);
+        const list = state.vaultMode === 'all' ? allNorm : allNorm.filter(isCardDue);
+        const activeCard = list[state.vaultIndex];
+        if (!activeCard) return;
+        const target = state.vault.find(v => v.id === activeCard.id);
+        if (!target) return;
+        const next = previewSM2(target, rating);
+        target.repetitions = next.repetitions; target.intervalDays = next.intervalDays;
+        target.easeFactor = next.easeFactor; target.nextReviewDate = next.nextReviewDate;
+        target.lastReviewed = todayISO(); target.mastered = next.intervalDays >= 14;
+        postToSheets({ action: 'updateVocabSRS', id: target.id, term: target.term, mastered: target.mastered, intervalDays: target.intervalDays, easeFactor: target.easeFactor, repetitions: target.repetitions, nextReviewDate: target.nextReviewDate, lastReviewed: target.lastReviewed });
+        if (rating >= 3) { awardProgress({ id: null, xp: rating === 5 ? 25 : 20, minutes: 2, questStep: 'review' }); showToast(`"${target.term}" agendado para ${next.label}!`, 'emerald'); }
+        else {
+          showToast(`"${target.term}" volta ainda hoje na fila.`, 'amber');
+          if (state.vaultMode === 'due') { const idx = state.vault.findIndex(v => v.id === target.id); if (idx >= 0) { const [m] = state.vault.splice(idx, 1); state.vault.push(m); } }
+        }
+        state.vaultIndex = state.vaultMode === 'all' ? (state.vaultIndex + 1) % Math.max(1, list.length) : 0;
+        state.vaultFlipped = false;
+        saveState(); render();
+      }
+
+      function bindViewEvents() {
+        // Virtual Cyrillic Keyboard
+        document.querySelectorAll('[data-vk-char]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-vk-target');
+            const el = document.getElementById(id);
+            if (!el || el.disabled) return;
+            el.value += btn.getAttribute('data-vk-char');
+            el.dispatchEvent(new Event('input'));
+            el.focus();
+          });
+        });
+        document.querySelectorAll('[data-vk-space]').forEach(btn => {
+          btn.addEventListener('click', () => { const el = document.getElementById(btn.getAttribute('data-vk-space')); if (el && !el.disabled) { el.value += ' '; el.dispatchEvent(new Event('input')); el.focus(); } });
+        });
+        document.querySelectorAll('[data-vk-back]').forEach(btn => {
+          btn.addEventListener('click', () => { const el = document.getElementById(btn.getAttribute('data-vk-back')); if (el && !el.disabled) { el.value = el.value.slice(0, -1); el.dispatchEvent(new Event('input')); el.focus(); } });
+        });
+
+        // Dashboard
+        const btnDayA = document.getElementById('btn-day-a'); if (btnDayA) btnDayA.addEventListener('click', () => { state.questDay = 'A'; saveState(); render(); });
+        const btnDayB = document.getElementById('btn-day-b'); if (btnDayB) btnDayB.addEventListener('click', () => { state.questDay = 'B'; saveState(); render(); });
+        const btnStart = document.getElementById('btn-start-quest');
+        if (btnStart) btnStart.addEventListener('click', () => {
+          const s = state.questStepsDone[state.questDay];
+          if (!s.input) navigate(state.questDay === 'A' ? 'reading' : 'listening');
+          else if (!s.output) navigate(state.questDay === 'A' ? 'writing' : 'speaking');
+          else navigate('vault');
+        });
+        document.querySelectorAll('[data-quest-jump]').forEach(b => b.addEventListener('click', () => navigate(b.getAttribute('data-quest-jump'))));
+        document.querySelectorAll('[data-open-module]').forEach(b => b.addEventListener('click', () => navigate(b.getAttribute('data-open-module'))));
+
+        // Alphabet
+        document.querySelectorAll('[data-letter-grp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const grp = CYRILLIC_GROUPS.find(g => g.id === btn.getAttribute('data-letter-grp'));
+            if (grp) {
+              selectedLetter = grp.letters[Number(btn.getAttribute('data-letter-idx'))];
+              speakRussian(selectedLetter.ex.split('(')[0].trim(), 0.8);
+              render();
+            }
+          });
+        });
+        const btnSpeakLet = document.getElementById('btn-speak-letter');
+        if (btnSpeakLet) btnSpeakLet.addEventListener('click', () => speakRussian(selectedLetter.ex.split('(')[0].trim(), 0.75));
+        document.querySelectorAll('[data-aq-q]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.completedIds.includes('cyrillic-quiz-1')) return;
+            alphabetQuizAnswers[Number(btn.getAttribute('data-aq-q'))] = Number(btn.getAttribute('data-aq-o'));
+            if (Object.keys(alphabetQuizAnswers).length === CYRILLIC_QUIZ.length) {
+              awardProgress({ id: 'cyrillic-quiz-1', xp: 60, minutes: 5, questStep: 'reading', logMeta: { module: 'Alphabet Quiz', theme: 'Cirílico', quizScorePct: 100 } });
+            }
+            render();
+          });
+        });
+
+        // Reading
+        const btnTr = document.getElementById('btn-toggle-translit'); if (btnTr) btnTr.addEventListener('click', () => { state.showTranslit = !state.showTranslit; saveState(); render(); });
+        const btnPt = document.getElementById('btn-toggle-pt'); if (btnPt) btnPt.addEventListener('click', () => { state.showPT = !state.showPT; saveState(); render(); });
+        const btnSlow = document.getElementById('btn-read-ru-slow');
+        if (btnSlow) btnSlow.addEventListener('click', () => speakRussian(String(getActiveLesson().Reading_Text || '').replace(/\{\{|\}\}|\|\|/g, ' '), 0.75));
+        document.querySelectorAll('[data-glossary], [data-any-ru]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedGlossaryWord = btn.getAttribute('data-glossary') || btn.getAttribute('data-any-ru');
+            speakRussian(selectedGlossaryWord, 0.8);
+            render();
+          });
+        });
+        const btnSpG = document.getElementById('btn-speak-gloss'); if (btnSpG && selectedGlossaryWord) btnSpG.addEventListener('click', () => speakRussian(selectedGlossaryWord, 0.75));
+        const btnSvG = document.getElementById('btn-save-gloss');
+        if (btnSvG && selectedGlossaryWord) {
+          btnSvG.addEventListener('click', () => {
+            const g = safeJsonParse(getActiveLesson().Reading_Glossary_JSON, {})[selectedGlossaryWord];
+            addTermToVault(selectedGlossaryWord, g ? g.meaning : 'Termo do texto', g ? g.example : '', getActiveLesson().Theme || 'Russo', g ? (g.translit || g.ipa || '') : '');
+          });
+        }
+        document.querySelectorAll('[data-rquiz-q]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dl = getActiveLesson();
+            const artId = 'ru-read-' + (dl.Date || 'today');
+            if (state.completedIds.includes(artId)) return;
+            const questions = safeJsonParse(dl.Reading_Quiz_JSON, []);
+            readingQuizAnswers[`${artId}-${btn.getAttribute('data-rquiz-q')}`] = Number(btn.getAttribute('data-rquiz-o'));
+            if (questions.every((_, i) => readingQuizAnswers[`${artId}-${i}`] !== undefined)) {
+              const ans = questions.map((_, i) => readingQuizAnswers[`${artId}-${i}`]);
+              const ok = questions.filter((q, i) => ans[i] === q.answer).length;
+              const pct = Math.round((ok / questions.length) * 100);
+              state.submissions[artId] = { answers: ans, scorePct: pct };
+              awardProgress({ id: artId, xp: 120, minutes: 15, questStep: 'reading', logMeta: { module: 'Reading', theme: dl.Theme, quizScorePct: pct } });
+            }
+            render();
+          });
+        });
+
+        // Listening
+        const vNotes = document.getElementById('video-notes-input');
+        if (vNotes) vNotes.addEventListener('input', (e) => { state.videoNotes[getActiveLesson().Date || 'today'] = e.target.value; saveState(); });
+        const chkSub = document.getElementById('chk-video-subtitles'); if (chkSub) chkSub.addEventListener('change', (e) => { usedVideoSubtitles = e.target.checked; });
+        const btnYt = document.getElementById('btn-complete-youtube');
+        if (btnYt) btnYt.addEventListener('click', () => {
+          const dl = getActiveLesson();
+          const yid = 'ru-yt-' + (dl.Date || 'today');
+          if (state.completedIds.includes(yid)) return;
+          awardProgress({ id: yid, xp: 120, minutes: 15, questStep: 'listening', logMeta: { module: 'Listening (YouTube)', theme: dl.Theme, quizScorePct: 100, usedFullSubtitles: usedVideoSubtitles } });
+          render();
+        });
+        document.querySelectorAll('[data-save-ru-term]').forEach(b => b.addEventListener('click', () => addTermToVault(b.getAttribute('data-save-ru-term'), b.getAttribute('data-save-ru-mean'), getActiveLesson().YouTube_Title || '', getActiveLesson().Theme || 'Russo')));
+        document.querySelectorAll('[data-sel-clip]').forEach(b => b.addEventListener('click', () => { activeClipId = b.getAttribute('data-sel-clip'); render(); }));
+        const btnPlayClip = document.getElementById('btn-play-ru-clip');
+        if (btnPlayClip) btnPlayClip.addEventListener('click', () => { const c = EXTRA_LISTENING_CLIPS.find(x => x.id === activeClipId); if (c) speakRussian(c.script, audioSpeed); });
+        document.querySelectorAll('[data-ru-spd]').forEach(b => b.addEventListener('click', () => { audioSpeed = Number(b.getAttribute('data-ru-spd')); render(); }));
+        document.querySelectorAll('[data-ru-sub]').forEach(b => b.addEventListener('click', () => { subtitleMode = b.getAttribute('data-ru-sub'); render(); }));
+        const btnDoneClip = document.getElementById('btn-done-ru-clip');
+        if (btnDoneClip) btnDoneClip.addEventListener('click', () => { if (!state.completedIds.includes(activeClipId)) { awardProgress({ id: activeClipId, xp: 60, minutes: 5, questStep: 'listening' }); render(); } });
+
+        // Writing
+        document.querySelectorAll('[data-wtab]').forEach(b => b.addEventListener('click', () => { state.writingTab = b.getAttribute('data-wtab'); saveState(); render(); }));
+        const drillInp = document.getElementById('ru-drill-input'); if (drillInp) drillInp.addEventListener('input', (e) => { trapUserInput = e.target.value; });
+        const btnSubDrill = document.getElementById('btn-submit-ru-drill');
+        if (btnSubDrill) btnSubDrill.addEventListener('click', () => {
+          const dl = getActiveLesson(); const id = 'ru-wdrill-' + (dl.Date || 'today');
+          if (state.completedIds.includes(id) || !trapUserInput.trim()) return;
+          state.submissions[id] = { text: trapUserInput.trim() };
+          awardProgress({ id, xp: 150, minutes: 15, questStep: 'writing', logMeta: { module: 'Writing (Drill)', theme: dl.Theme, writingResponse: trapUserInput.trim() } });
+          render();
+        });
+        const jourInp = document.getElementById('ru-journal-input'); if (jourInp) jourInp.addEventListener('input', (e) => { journalDraft = e.target.value; });
+        const btnSubJour = document.getElementById('btn-submit-ru-journal');
+        if (btnSubJour) btnSubJour.addEventListener('click', () => {
+          const dl = getActiveLesson(); const id = 'ru-wjour-' + (dl.Date || 'today');
+          if (state.completedIds.includes(id) || !journalDraft.trim()) return;
+          const txt = journalDraft.trim();
+          state.submissions[id] = { text: txt };
+          state.journalEntries.unshift({ id: 'j-' + Date.now(), date: todayISO(), text: txt });
+          journalDraft = '';
+          awardProgress({ id, xp: 150, minutes: 15, questStep: 'writing', logMeta: { module: 'Writing (Journal)', theme: dl.Theme, writingResponse: txt } });
+          render();
+        });
+
+        // Speaking
+        document.querySelectorAll('[data-stab]').forEach(b => b.addEventListener('click', () => { stopSpeakingSession(); state.speakingTab = b.getAttribute('data-stab'); saveState(); render(); }));
+        document.querySelectorAll('[data-speak-chunk]').forEach(b => b.addEventListener('click', () => speakRussian(b.getAttribute('data-speak-chunk'), 0.75)));
+        const btnTogSpeak = document.getElementById('btn-toggle-speaking');
+        if (btnTogSpeak) {
+          btnTogSpeak.addEventListener('click', async () => {
+            const speakId = 'ru-speak-' + (getActiveLesson().Date || 'today');
+            if (state.completedIds.includes(speakId)) return;
+            if (speakingRunning) { stopSpeakingSession(); render(); return; }
+            speakingRunning = true; speakingSecondsLeft = speakingDuration; liveTranscript = ''; recordedAudioUrl = null; audioChunks = [];
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
+              try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+                mediaRecorder.onstop = () => {
+                  stream.getTracks().forEach(t => t.stop());
+                  if (audioChunks.length) { recordedAudioUrl = URL.createObjectURL(new Blob(audioChunks, { type: 'audio/webm' })); render(); }
+                };
+                mediaRecorder.start();
+              } catch (e) {}
+            }
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SR) {
+              try {
+                recognition = new SR(); recognition.lang = 'ru-RU'; recognition.continuous = true; recognition.interimResults = true;
+                recognition.onresult = (ev) => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + ' '; liveTranscript = t.trim(); const el = document.getElementById('speaking-transcript'); if (el) el.textContent = liveTranscript; };
+                recognition.onerror = () => {}; recognition.start();
+              } catch (e) {}
+            }
+            speakingTimerId = setInterval(() => {
+              speakingSecondsLeft--;
+              const d = document.getElementById('speaking-timer-display');
+              if (d) d.textContent = `00:${String(Math.max(0, speakingSecondsLeft)).padStart(2, '0')}`;
+              if (speakingSecondsLeft <= 0) {
+                stopSpeakingSession();
+                const words = liveTranscript.trim() ? liveTranscript.trim().split(/\s+/).length : 0;
+                state.submissions[speakId] = { transcript: liveTranscript || '(Sessão cronometrada)', words };
+                awardProgress({ id: speakId, xp: 150, minutes: 15, questStep: 'speaking', logMeta: { module: 'Speaking', theme: getActiveLesson().Theme, speakingTranscript: liveTranscript || '(Sessão cronometrada)', wordsSpoken: words } });
+                render();
+              }
+            }, 1000);
+            render();
+          });
+        }
+        const btnCompSpeak = document.getElementById('btn-complete-speaking');
+        if (btnCompSpeak) btnCompSpeak.addEventListener('click', () => {
+          const speakId = 'ru-speak-' + (getActiveLesson().Date || 'today');
+          if (state.completedIds.includes(speakId)) return;
+          stopSpeakingSession();
+          const words = liveTranscript.trim() ? liveTranscript.trim().split(/\s+/).length : 0;
+          state.submissions[speakId] = { transcript: liveTranscript || '(Sessão cronometrada)', words };
+          awardProgress({ id: speakId, xp: 150, minutes: 15, questStep: 'speaking', logMeta: { module: 'Speaking', theme: getActiveLesson().Theme, speakingTranscript: liveTranscript || '(Sessão cronometrada)', wordsSpoken: words } });
+          render();
+        });
+        document.querySelectorAll('[data-ru-shad-play]').forEach(b => b.addEventListener('click', () => speakRussian(b.getAttribute('data-ru-shad-play'), Number(b.getAttribute('data-ru-shad-rate')))));
+        document.querySelectorAll('[data-ru-shad-done]').forEach(b => b.addEventListener('click', () => { const id = b.getAttribute('data-ru-shad-done'); if (!state.completedIds.includes(id)) { awardProgress({ id, xp: 30, minutes: 3, questStep: 'speaking' }); render(); } }));
+
+        // Vault
+        const bDue = document.getElementById('btn-vault-due'); if (bDue) bDue.addEventListener('click', () => { state.vaultMode = 'due'; state.vaultIndex = 0; state.vaultFlipped = false; render(); });
+        const bAll = document.getElementById('btn-vault-all'); if (bAll) bAll.addEventListener('click', () => { state.vaultMode = 'all'; state.vaultIndex = 0; state.vaultFlipped = false; render(); });
+        const bSen = document.getElementById('btn-vault-sentence'); if (bSen) bSen.addEventListener('click', () => { state.vaultMode = 'sentence'; pickSentencePair(); render(); });
+        const bSwAll = document.getElementById('btn-switch-browse-all'); if (bSwAll) bSwAll.addEventListener('click', () => { state.vaultMode = 'all'; state.vaultIndex = 0; state.vaultFlipped = false; render(); });
+        const ruSenInp = document.getElementById('ru-sentence-input'); if (ruSenInp) ruSenInp.addEventListener('input', (e) => { sentenceChallengeInput = e.target.value; });
+        const btnShuf = document.getElementById('btn-shuffle-ru-pair'); if (btnShuf) btnShuf.addEventListener('click', () => { pickSentencePair(); render(); });
+        const btnSubPair = document.getElementById('btn-submit-ru-pair');
+        if (btnSubPair) btnSubPair.addEventListener('click', () => {
+          if (!sentenceChallengeInput.trim()) return;
+          awardProgress({ id: null, xp: 40, minutes: 3, questStep: 'review', logMeta: { module: 'Writing (Vocab Challenge)', theme: 'Russo', writingResponse: sentenceChallengeInput.trim() } });
+          pickSentencePair(); render();
+        });
+        const fBox = document.getElementById('flashcard-box'); if (fBox) fBox.addEventListener('click', (e) => { if (e.target.closest('#btn-speak-card')) return; state.vaultFlipped = !state.vaultFlipped; render(); });
+        const bRev = document.getElementById('btn-reveal-card'); if (bRev) bRev.addEventListener('click', () => { state.vaultFlipped = true; render(); });
+        const bSpC = document.getElementById('btn-speak-card');
+        if (bSpC) bSpC.addEventListener('click', (e) => { e.stopPropagation(); const list = state.vaultMode === 'all' ? state.vault.map(normalizeCard) : state.vault.map(normalizeCard).filter(isCardDue); const c = list[state.vaultIndex]; if (c) speakRussian(c.term, 0.8); });
+        const bPrev = document.getElementById('btn-card-prev'); if (bPrev) bPrev.addEventListener('click', () => { state.vaultIndex = (state.vaultIndex - 1 + state.vault.length) % state.vault.length; state.vaultFlipped = false; render(); });
+        const bNext = document.getElementById('btn-card-next'); if (bNext) bNext.addEventListener('click', () => { state.vaultIndex = (state.vaultIndex + 1) % state.vault.length; state.vaultFlipped = false; render(); });
+        document.querySelectorAll('[data-srs-rate]').forEach(b => b.addEventListener('click', () => rateCurrentVaultCard(Number(b.getAttribute('data-srs-rate')))));
+        const formAdd = document.getElementById('form-add-vocab');
+        if (formAdd) formAdd.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const t = document.getElementById('new-vocab-term').value.trim();
+          const tr = document.getElementById('new-vocab-translit').value.trim();
+          const m = document.getElementById('new-vocab-meaning').value.trim();
+          const ex = document.getElementById('new-vocab-example').value.trim();
+          if (t && m) { addTermToVault(t, m, ex, 'Personalizado', tr); state.vaultIndex = 0; state.vaultFlipped = false; render(); }
+        });
+      }
+
+      // ==================== GLOBAL INIT ====================
+      document.getElementById('btn-brand-home').addEventListener('click', () => navigate('dashboard'));
+      document.getElementById('btn-open-mobile-nav').addEventListener('click', openMobileNav);
+      document.getElementById('btn-close-mobile-nav').addEventListener('click', closeMobileNav);
+      document.getElementById('mobile-sidebar-backdrop').addEventListener('click', closeMobileNav);
+      document.getElementById('btn-focus-mode').addEventListener('click', () => { focusMode = !focusMode; render(); });
+      document.getElementById('lesson-archive-select').addEventListener('change', (e) => { state.selectedLessonDate = e.target.value; saveState(); render(); });
+
+      document.getElementById('btn-open-sync').addEventListener('click', () => {
+        document.getElementById('input-sheets-url').value = state.sheetsUrl || '';
+        document.getElementById('apps-script-preview').textContent = APPS_SCRIPT_CODE;
+        document.getElementById('sync-status-msg').textContent = state.sheetsUrl ? `Conectado · Última sincronização: ${state.lastSyncedAt || 'OK'}` : 'Modo Local ativo (localStorage).';
+        const m = document.getElementById('sync-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+        if (window.lucide) window.lucide.createIcons();
+      });
+      document.getElementById('btn-close-sync').addEventListener('click', () => { const m = document.getElementById('sync-modal'); m.classList.add('hidden'); m.classList.remove('flex'); });
+      document.getElementById('btn-copy-apps-script').addEventListener('click', () => copyToClipboard(APPS_SCRIPT_CODE));
+      document.getElementById('btn-toggle-script-preview').addEventListener('click', () => document.getElementById('apps-script-preview').classList.toggle('hidden'));
+      document.getElementById('btn-save-sync-url').addEventListener('click', async () => {
+        const val = document.getElementById('input-sheets-url').value.trim();
+        if (!val.startsWith('https://')) { showToast('Cole uma URL https:// válida do Apps Script.', 'amber'); return; }
+        state.sheetsUrl = val; saveState();
+        const ok = await syncFromSheets(false);
+        if (ok) { const m = document.getElementById('sync-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+      });
+      document.getElementById('btn-disconnect-sync').addEventListener('click', () => { state.sheetsUrl = ''; saveState(); updateChrome(); const m = document.getElementById('sync-modal'); m.classList.add('hidden'); m.classList.remove('flex'); });
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `russoquest-backup-${todayISO()}.json`; a.click(); URL.revokeObjectURL(url);
+      });
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { try { state = { ...state, ...JSON.parse(r.result) }; saveState(); render(); showToast('Backup restaurado!', 'emerald'); } catch (err) { showToast('Arquivo JSON inválido.', 'amber'); } }; r.readAsText(f);
+      });
+
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); render(); });
+      document.getElementById('btn-timer-toggle').addEventListener('click', () => {
+        if (liveStudyTimerId) { clearInterval(liveStudyTimerId); liveStudyTimerId = null; showToast('Cronômetro pausado.', 'violet'); }
+        else { liveStudyTimerId = setInterval(() => { liveStudySeconds++; if (liveStudySeconds % 60 === 0 && state.minutesToday < 40) { state.minutesToday++; state.dailyMinutesHistory[todayISO()] = state.minutesToday; saveState(); } updateChrome(); }, 1000); showToast('Cronômetro de 40 min iniciado!', 'violet'); }
+        updateChrome();
+      });
+
+      document.querySelectorAll('.nav-pill').forEach(btn => btn.addEventListener('click', () => navigate(btn.getAttribute('data-nav'))));
+
+      document.addEventListener('keydown', (e) => {
+        if (state.view !== 'vault' || state.vaultMode === 'sentence') return;
+        const tag = (e.target && e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.code === 'Space') { e.preventDefault(); state.vaultFlipped = !state.vaultFlipped; render(); }
+        else if (state.vaultFlipped) {
+          if (e.key === '1') rateCurrentVaultCard(1);
+          else if (e.key === '2') rateCurrentVaultCard(3);
+          else if (e.key === '3') rateCurrentVaultCard(4);
+          else if (e.key === '4') rateCurrentVaultCard(5);
+        }
+      });
+
+      if ('speechSynthesis' in window) {
+        const lv = () => { availableVoices = window.speechSynthesis.getVoices() || []; };
+        lv(); window.speechSynthesis.onvoiceschanged = lv;
+      }
+
+      if (state.lastActiveDate !== todayISO()) {
+        state.lastActiveDate = todayISO(); state.minutesToday = 0;
+        state.questStepsDone = { A: { input: false, output: false, review: false }, B: { input: false, output: false, review: false } };
+        saveState();
+      }
+      render();
+      if (state.sheetsUrl) syncFromSheets(true);
+    })();
+  </script>
+</body>
+</html>
